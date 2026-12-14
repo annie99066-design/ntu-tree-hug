@@ -14,7 +14,8 @@
   - 回傳欄位：treeRegistrationOriginal.treeHeight＝樹高(m)、treePath＝胸徑(cm，已用網頁核對 38.9)、treePerimeter 為空（樹圍要自己算）、investigationTime＝調查日期（2024-11）
   - treeDb 內有 chineseTreeName、englishTreeName、scientificTreeName，可能不需另抓 species.json
   - 注意：請求的 treeId（18704）與回傳的 treeId（5461）不同，以 co（樹牌編號）對應較可靠
-- [ ] 測試：不從瀏覽器送出時，這個 API 會不會回 403（影響 12/15 抓資料）
+- [x] 測試：用 node 程式（scripts/test-api.js）直接呼叫，回 200 且資料正確，沒有被擋；12/15 可用程式抓資料
+- 備註：Node.js 安裝後要重開 VS Code，終端機才找得到 node
 
 ### 12/15
 - [ ] 抓三區的樹，補上 2024 年數據，輸出 data/trees.json
