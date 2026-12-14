@@ -1,0 +1,8 @@
+# 原始資料不上傳（臺大樹語系統原始資料，僅供本機分析）
+data/raw/
+
+# 系統與編輯器產生的檔案
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/
