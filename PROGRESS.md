@@ -9,7 +9,12 @@
 - [x] 建立 GitHub repository
 - [x] 安裝 VS Code、Claude Code（另裝 Git、Node.js、Live Server）
 - [x] 申請 Supabase 帳號並建立專案
-- [ ] 取得單棵查詢 API（get?treeId=）的完整網址
+- [x] 取得單棵查詢 API 的完整網址
+  - 網址：https://map.ntu.edu.tw/ntutree/permitAll/treeRegistration/get?treeId=18704&co=M%2041-60_0512
+  - 回傳欄位：treeRegistrationOriginal.treeHeight＝樹高(m)、treePath＝胸徑(cm，已用網頁核對 38.9)、treePerimeter 為空（樹圍要自己算）、investigationTime＝調查日期（2024-11）
+  - treeDb 內有 chineseTreeName、englishTreeName、scientificTreeName，可能不需另抓 species.json
+  - 注意：請求的 treeId（18704）與回傳的 treeId（5461）不同，以 co（樹牌編號）對應較可靠
+- [ ] 測試：不從瀏覽器送出時，這個 API 會不會回 403（影響 12/15 抓資料）
 
 ### 12/15
 - [ ] 抓三區的樹，補上 2024 年數據，輸出 data/trees.json
