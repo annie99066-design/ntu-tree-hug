@@ -43,6 +43,11 @@
   - [x] 使用者畫出三區、6 個地標、14 個人流熱點，勾選確認後存到 data/zones.json
   - [x] 依 zones.json 做分區統計，對照合格標準（SPEC 第 5 節）：scripts/zone-stats.js；第 1 次醉月湖周邊超過 250 棵，SPEC 上限改為 500 後第 2 次三區皆合格
   - [ ] 步驟 5：逐棵查單棵 API（只帶 co，每秒 1 次）並輸出 data/trees.json
+    - [x] scripts/fetch-registration.js：三區喬木 880 棵（皆有樹牌）；原文整份存到 data/raw/registration/{co}.json，失敗記在 data/raw/registration-errors.json；已存過的跳過可續查；401／403／429／503 或連續失敗 5 筆立刻停止
+    - [x] 試抓 3 棵（白千層 M 41-60_0077、樟樹 N 0-0_0262、蒲葵 M 0-0_1176）：treeRegistration 與 treeRegistrationOriginal 的樹高、胸徑（treePath）、調查時間完全相同；白千層 18.4 m／81.2 cm，與樹語網頁一致
+    - [ ] 背景跑完全部（node scripts/fetch-registration.js，約 17 分鐘）
+    - 決定：查不到或缺胸徑的，這一步只記錄，輸出 trees.json 時再決定處理方式
+    - 注意：回傳含調查人姓名等欄位，不要放進 trees.json
 - [x] 統計三區的樹數、避雷樹、老樹，確認區域是否合適（舊樹圍；2024 數據補上後再跑一次）
 - [x] 核對三區實際出現的避雷樹種（附來源）：確定名單見 SPEC 第 4 節
 - [x] 標記 10–20 個人流熱點（14 個，在 zone-preview.html 標記）；隱蔽度估算待輸出 trees.json 時計算
