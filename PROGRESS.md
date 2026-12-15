@@ -1,7 +1,8 @@
 # 進度紀錄
 
 ## 目前狀態
-- 12/15：資料前處理完成（data/trees.json 880 棵、檢查小程式），尚未開始寫網頁程式
+- 12/15：資料前處理完成（data/trees.json 880 棵、檢查小程式）
+- 12/15：F4 地圖程式完成（底圖用 CARTO 備案；樹點、定位、地標、失敗提示可測）
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
@@ -15,7 +16,9 @@
   1. ~~步驟 5：查單棵 API~~（12/15 完成，結果見 12/15 待辦；原文在 data/raw/registration/）
   2. ~~輸出 data/trees.json、資料檢查小程式、用 2024 年樹圍重跑分區統計~~（12/15 完成，見下方「分區統計結果（第 3 次）」）
   3. 待使用者決定：第 4 項在椰林、醉月湖仍不符（三區仍合格）；check-trees.js 列出的極端值與 3 棵舊樹圍是否處理
-  4. 之後：F4 地圖（新對話）
+  4. ~~F4 地圖~~（12/15 程式完成）
+  5. 使用者用 assets/map-reference/map-reference-z18.png 試描估時間；12/17 止損檢查後決定是否換手繪疊圖
+  6. 之後：F5 推薦（新對話；實作 js/recommend.js 的 recommendTree／nextTree，map.js 已有 highlightRecommended）
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」
   - 預覽頁可加「自動暫存（localStorage）」與「載入 zones.json」按鈕（使用者尚未決定）
@@ -64,7 +67,24 @@
 - [x] 標記 10–20 個人流熱點（14 個，在 zone-preview.html 標記）；隱蔽度估算待輸出 trees.json 時計算
 
 ### 12/16–12/18
-- [ ] F4 地圖、F5 推薦
+- [ ] F4 地圖（程式完成，底圖待選定）
+  - 新增 index.html、css/style.css、js/main.js（S1 佔位 1.5 秒 → S4；?dev 跳過）、js/map.js、js/content.js、js/storage.js（只讀足跡）、js/recommend.js（空殼）
+  - 風格集中在 map.js 頂端：BASEMAP、TREE_STYLE、ZONE_STYLE、ME_ICON；地標為獨立圖層（文字標籤）
+  - 樹點用 Canvas 繪製；受保護老樹＝深色外圈；可移動範圍＝三區外框再往外加 30%
+  - 定位：GPS（拒絕或逾時 → 點地圖）、點地圖、地標清單；GPS 離最近的樹 >1 km → 提示改用地標或點地圖
+  - 圖磚失敗：累積 4 張失敗，或 10 秒內一張都沒載入，才顯示重新整理提示
+  - 預留：onLocationReady／onSolitudeChange／onNextClick（F5）、onTreeSelected（F6，目前只 console.log）
+  - 底圖候選：CARTO voyager_nolabels／light_nolabels（需免費 key）、Stadia Alidade Smooth／Stamen Toner Background（需註冊網域或 key）、Esri World Light Gray Base（條款未確認）
+  - 底圖決定：先用 CARTO Voyager 無文字版＋CSS 調色（style.css 的 .basemap-tint）；版權標示放頁尾（content.js 的 MAP_ATTRIBUTION），關掉 Leaflet 內建標示
+    - 原因：目標是手繪插畫風（淡綠底、白道路、藍綠水域、黑色手繪線），現成圖磚只能調顏色、做不出手繪筆觸；AI 生圖的道路與湖的位置不準，樹點會對不上。手繪疊圖最符合目標但耗時，所以先用備案，12/17 止損檢查後再決定是否手繪
+  - 描圖用參考圖：node scripts/fetch-osm-reference.js（算邊界、從 OSM Overpass 抓道路／水域／建築／綠地，只送 1 次請求，主伺服器忙時改用備用伺服器）→ node scripts/render-map-reference.js（只用 Node 內建模組畫 PNG；這台電腦的 python 是 Windows 空殼指令，不能用）
+    - 已輸出 assets/map-reference/map-reference-z18.png（0.32 MB，直接提交，不加 .gitignore）；地標名稱沒畫在圖上，像素位置在 bounds.json 的 landmarksPx
+    - 已核對：醉月湖樹點貼合湖岸，三區樹點都落在虛線框內
+    - assets/map-reference/bounds.json：Web Mercator 第 18 級，2762 × 1861 px；邊界＝三區外框再加 30%（與地圖可移動範圍相同）；之後 L.imageOverlay(圖片, leafletBounds) 對齊
+    - OSM 原始資料存在 data/raw/osm_reference.json（3.2 MB，不提交）
+  - API key：js/config.js 集中管理，依 location.hostname 自動選用（localhost／127.0.0.1 用本機 key，其他用正式 key；兩把都已在 CARTO 後台限定網址）
+  - 使用者測試通過（電腦）：點樹 Console 出現樹名、斷網出現「地圖載入失敗」
+- [ ] F5 推薦
 - [ ] F6 互動畫面、F7 擁抱
 - [ ] F8 調息、F9 結束、Supabase 串接
 - [ ] F2 說明、F3 臂展、F10 日記

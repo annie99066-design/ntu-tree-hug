@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>臺大抱樹地圖</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- S1 開場動畫（F1 完成前先用佔位畫面） -->
+  <section id="s1" class="screen">
+    <div class="intro-placeholder">開場動畫（佔位）</div>
+  </section>
+
+  <!-- S4 地圖 -->
+  <section id="s4" class="screen" hidden>
+    <div id="map"></div>
+
+    <!-- 上方提示列：定位提示、離三區太遠提示 -->
+    <div id="map-hint" class="map-hint" hidden></div>
+
+    <!-- 圖磚載入失敗提示 -->
+    <div id="tile-error" class="tile-error" hidden>
+      <p id="tile-error-text"></p>
+      <button type="button" id="tile-reload-btn"></button>
+    </div>
+
+    <!-- 地標清單 -->
+    <div id="landmark-panel" class="landmark-panel" hidden>
+      <ul id="landmark-list"></ul>
+      <button type="button" id="landmark-close-btn" class="btn-ghost"></button>
+    </div>
+
+    <!-- 下方控制列 -->
+    <div class="map-controls">
+      <div class="locate-row">
+        <button type="button" id="btn-gps"></button>
+        <button type="button" id="btn-tap"></button>
+        <button type="button" id="btn-landmark"></button>
+      </div>
+      <div class="recommend-row">
+        <label class="solitude-toggle">
+          <input type="checkbox" id="solitude-toggle">
+          <span id="solitude-label"></span>
+        </label>
+        <button type="button" id="btn-next"></button>
+      </div>
+      <p class="data-source" id="data-source"></p>
+      <p class="data-source" id="map-attribution"></p>
+    </div>
+  </section>
+
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

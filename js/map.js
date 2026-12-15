@@ -1,0 +1,323 @@
+// F4 地圖（S4）：樹點、區域、地標、定位、圖磚失敗提示
+import { MAP_TEXT, DATA_SOURCE, MAP_ATTRIBUTION } from './content.js';
+import { getFootprints } from './storage.js';
+import { recommendTree, nextTree } from './recommend.js';
+import { CARTO_API_KEY } from './config.js';
+
+/* ===== 風格設定（之後換手繪風格時只改這一區） ===== */
+
+// 底圖設定：目前用 CARTO Voyager 無文字版（備案）；之後可能換成手繪插畫疊圖（L.imageOverlay）
+// url 為 null 時不載入圖磚，只顯示 #map 的淡綠底色
+// className 對應 style.css 的調色濾鏡；版權標示文字在 content.js 的 MAP_ATTRIBUTION
+const BASEMAP = {
+  url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png'
+    + (CARTO_API_KEY ? `?key=${CARTO_API_KEY}` : ''),
+  options: {
+    subdomains: 'abcd',
+    maxZoom: 19,
+    maxNativeZoom: 18,
+    className: 'basemap-tint',
+  },
+};
+
+// 樹的樣式（之後換成手繪圖示）；protected 是疊加在其他樣式上的外圈
+const TREE_STYLE = {
+  normal:      { radius: 5, fillColor: '#8cc084', fillOpacity: 0.55, color: '#8cc084', weight: 1, opacity: 0.6 },
+  hazardLow:   { radius: 5, fillColor: '#b8ab86', fillOpacity: 0.6,  color: '#b8ab86', weight: 1, opacity: 0.6 },
+  hazardHigh:  { radius: 5, fillColor: '#a3a3a3', fillOpacity: 0.6,  color: '#a3a3a3', weight: 1, opacity: 0.6 },
+  footprint:   { radius: 6, fillColor: '#d9a441', fillOpacity: 0.9,  color: '#a87a22', weight: 1.5, opacity: 1 },
+  recommended: { radius: 9, fillColor: '#2e8b3e', fillOpacity: 0.95, color: '#ffffff', weight: 3, opacity: 1 },
+  protected:   { color: '#3f5a36', weight: 2.5, opacity: 1 },
+};
+
+// 區域外框樣式
+const ZONE_STYLE = { color: '#6f9a63', weight: 1.5, opacity: 0.5, fillColor: '#b9d4a8', fillOpacity: 0.12, dashArray: '4 4' };
+
+// 「我」的圖示（之後換成手繪小人）
+const ME_ICON = { className: 'me-marker', iconSize: [18, 18], iconAnchor: [9, 9] };
+
+/* ===== 數值設定 ===== */
+const MAP_LIMITS = {
+  boundsPad: 0.3,  // 可移動範圍：三區外框再往外加 30%
+  minZoom: 16,
+  maxZoom: 19,
+  initZoom: 17,
+};
+const TOO_FAR_M = 1000;          // GPS 離最近的樹超過此距離，提示改用地標或點地圖
+const GPS_TIMEOUT_MS = 10000;
+const TILE_ERROR_LIMIT = 4;      // 累積幾張圖磚失敗才顯示提示
+const TILE_FIRST_LOAD_MS = 10000; // 這段時間內一張圖磚都沒載入，也顯示提示
+
+/* ===== 狀態 ===== */
+let map;
+let trees = [];
+const markerById = new Map();
+let footprints = new Set();
+let recommendedId = null;
+let userLatLng = null;
+let userMarker = null;
+let tapMode = false;
+
+const $ = (id) => document.getElementById(id);
+
+export async function initMap() {
+  if (map) return;
+  fillTexts();
+
+  // 樹點用 Canvas 繪製；tolerance 加大手機點擊範圍
+  map = L.map('map', {
+    preferCanvas: true,
+    renderer: L.canvas({ padding: 0.5, tolerance: 8 }),
+    zoomControl: false,
+    attributionControl: false, // 版權標示改放在頁尾
+    minZoom: MAP_LIMITS.minZoom,
+    maxZoom: MAP_LIMITS.maxZoom,
+    maxBoundsViscosity: 1.0, // 拖到邊界時不能再拉出去
+  });
+
+  const [treeData, zoneData] = await Promise.all([
+    fetch('data/trees.json').then((r) => r.json()),
+    fetch('data/zones.json').then((r) => r.json()),
+  ]);
+  trees = treeData;
+  footprints = new Set(getFootprints());
+
+  setupBounds(zoneData.zones);
+  addBasemap();
+  addZones(zoneData.zones);
+  addTrees();
+  addLandmarks(zoneData.landmarks);
+  setupControls(zoneData.landmarks);
+
+  map.on('click', onMapClick);
+  startGps();
+}
+
+/* ===== 地圖範圍限制在三區附近 ===== */
+function setupBounds(zones) {
+  const allPoints = zones.flatMap((z) => z.polygon);
+  const zoneBounds = L.latLngBounds(allPoints);
+  map.setMaxBounds(zoneBounds.pad(MAP_LIMITS.boundsPad));
+  map.setView(zoneBounds.getCenter(), MAP_LIMITS.initZoom);
+}
+
+/* ===== 底圖與圖磚失敗提示 ===== */
+function addBasemap() {
+  if (!BASEMAP.url) return;
+  const layer = L.tileLayer(BASEMAP.url, BASEMAP.options).addTo(map);
+
+  let errorCount = 0;
+  let loadedCount = 0;
+  layer.on('tileerror', () => {
+    errorCount += 1;
+    if (errorCount >= TILE_ERROR_LIMIT) showTileError();
+  });
+  layer.on('tileload', () => { loadedCount += 1; });
+  setTimeout(() => {
+    if (loadedCount === 0) showTileError();
+  }, TILE_FIRST_LOAD_MS);
+}
+
+function showTileError() {
+  $('tile-error').hidden = false;
+}
+
+/* ===== 區域外框 ===== */
+function addZones(zones) {
+  zones.forEach((z) => {
+    L.polygon(z.polygon, { ...ZONE_STYLE, interactive: false }).addTo(map);
+  });
+}
+
+/* ===== 樹點 ===== */
+function styleForTree(tree) {
+  let base;
+  if (tree.id === recommendedId) base = TREE_STYLE.recommended;
+  else if (footprints.has(tree.id)) base = TREE_STYLE.footprint;
+  else if (tree.hazard === 'high') base = TREE_STYLE.hazardHigh;
+  else if (tree.hazard === 'low') base = TREE_STYLE.hazardLow;
+  else base = TREE_STYLE.normal;
+
+  // 受保護老樹：加深色外圈（推薦樹維持推薦樣式）
+  if (tree.protected && tree.id !== recommendedId) return { ...base, ...TREE_STYLE.protected };
+  return base;
+}
+
+function addTrees() {
+  trees.forEach((tree) => {
+    const marker = L.circleMarker([tree.lat, tree.lng], {
+      ...styleForTree(tree),
+      bubblingMouseEvents: false, // 點樹時不觸發「點地圖選位置」
+    }).addTo(map);
+    marker.on('click', () => onTreeSelected(tree));
+    markerById.set(tree.id, marker);
+  });
+}
+
+function refreshTreeStyle(id) {
+  const marker = markerById.get(id);
+  const tree = trees.find((t) => t.id === id);
+  if (marker && tree) marker.setStyle(styleForTree(tree));
+}
+
+// 醒目顯示推薦的樹（F5 呼叫；畫面上只醒目顯示這一棵）
+export function highlightRecommended(tree) {
+  const prevId = recommendedId;
+  recommendedId = tree ? tree.id : null;
+  if (prevId) refreshTreeStyle(prevId);
+  if (tree) {
+    refreshTreeStyle(tree.id);
+    markerById.get(tree.id)?.bringToFront();
+    map.panTo([tree.lat, tree.lng]);
+    // TODO F5：旁邊顯示樹名與距離
+  }
+}
+
+/* ===== 地標（另開一層，先用文字標籤，之後換成手繪圖） ===== */
+function addLandmarks(landmarks) {
+  const layer = L.layerGroup().addTo(map);
+  landmarks.forEach((lm) => {
+    L.marker([lm.lat, lm.lng], {
+      icon: L.divIcon({ className: 'landmark-label', html: `<span>${lm.name}</span>`, iconSize: [0, 0] }),
+      interactive: false,
+      keyboard: false,
+    }).addTo(layer);
+  });
+}
+
+/* ===== 文案與按鈕 ===== */
+function fillTexts() {
+  $('btn-gps').textContent = MAP_TEXT.btnGps;
+  $('btn-tap').textContent = MAP_TEXT.btnTap;
+  $('btn-landmark').textContent = MAP_TEXT.btnLandmark;
+  $('landmark-close-btn').textContent = MAP_TEXT.landmarkClose;
+  $('solitude-label').textContent = MAP_TEXT.solitude;
+  $('btn-next').textContent = MAP_TEXT.btnNext;
+  $('tile-error-text').textContent = MAP_TEXT.tileError;
+  $('tile-reload-btn').textContent = MAP_TEXT.tileReload;
+  $('data-source').textContent = DATA_SOURCE;
+  $('map-attribution').innerHTML = MAP_ATTRIBUTION;
+}
+
+function setupControls(landmarks) {
+  $('btn-gps').addEventListener('click', startGps);
+  $('btn-tap').addEventListener('click', () => enterTapMode(MAP_TEXT.tapPrompt));
+  $('btn-landmark').addEventListener('click', () => {
+    setTapMode(false);
+    $('landmark-panel').hidden = false;
+  });
+  $('landmark-close-btn').addEventListener('click', () => { $('landmark-panel').hidden = true; });
+  $('tile-reload-btn').addEventListener('click', () => location.reload());
+
+  const list = $('landmark-list');
+  landmarks.forEach((lm) => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = lm.name;
+    btn.addEventListener('click', () => {
+      $('landmark-panel').hidden = true;
+      setUserLocation(L.latLng(lm.lat, lm.lng));
+    });
+    li.appendChild(btn);
+    list.appendChild(li);
+  });
+
+  $('solitude-toggle').addEventListener('change', onSolitudeChange);
+  $('btn-next').addEventListener('click', onNextClick);
+}
+
+/* ===== 定位 ===== */
+function showHint(text) {
+  const el = $('map-hint');
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+function setTapMode(on) {
+  tapMode = on;
+  $('btn-tap').classList.toggle('active', on);
+}
+
+function enterTapMode(hint) {
+  $('landmark-panel').hidden = true;
+  setTapMode(true);
+  showHint(hint);
+}
+
+function startGps() {
+  setTapMode(false);
+  if (!('geolocation' in navigator)) {
+    enterTapMode(MAP_TEXT.gpsUnsupported);
+    return;
+  }
+  showHint(MAP_TEXT.locating);
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const latlng = L.latLng(pos.coords.latitude, pos.coords.longitude);
+      if (distanceToNearestTree(latlng) > TOO_FAR_M) {
+        enterTapMode(MAP_TEXT.tooFar);
+        return;
+      }
+      setUserLocation(latlng);
+    },
+    (err) => {
+      // 拒絕定位（code 1）、逾時或無法取得位置：都改成點地圖選位置
+      console.warn('GPS 失敗：', err.code, err.message);
+      enterTapMode(MAP_TEXT.gpsFailed);
+    },
+    { enableHighAccuracy: true, timeout: GPS_TIMEOUT_MS, maximumAge: 30000 },
+  );
+}
+
+function distanceToNearestTree(latlng) {
+  let min = Infinity;
+  for (const t of trees) {
+    const d = latlng.distanceTo([t.lat, t.lng]);
+    if (d < min) min = d;
+  }
+  return min;
+}
+
+function onMapClick(e) {
+  if (!tapMode) return;
+  setTapMode(false);
+  setUserLocation(e.latlng);
+}
+
+function setUserLocation(latlng) {
+  userLatLng = latlng;
+  showHint('');
+  if (userMarker) {
+    userMarker.setLatLng(latlng);
+  } else {
+    userMarker = L.marker(latlng, { icon: L.divIcon(ME_ICON), interactive: false, keyboard: false }).addTo(map);
+  }
+  map.panTo(latlng);
+  onLocationReady(latlng);
+}
+
+/* ===== 預留給 F5／F6 的呼叫位置 ===== */
+
+// 位置設定好之後：F5 自動推薦一棵
+function onLocationReady(latlng) {
+  const tree = recommendTree(trees, latlng, { solitude: $('solitude-toggle').checked });
+  if (tree) highlightRecommended(tree);
+}
+
+// 切換獨處模式：F5 重新推薦
+function onSolitudeChange() {
+  if (userLatLng) onLocationReady(userLatLng);
+}
+
+// 換一棵：F5 依序給下一名
+function onNextClick() {
+  const tree = nextTree();
+  if (tree) highlightRecommended(tree);
+}
+
+// 點樹：F6 進入互動畫面
+function onTreeSelected(tree) {
+  // TODO F6：切換到 S5 互動畫面
+  console.log('點選的樹：', tree.id, tree.name_zh);
+}
