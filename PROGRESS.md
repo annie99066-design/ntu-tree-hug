@@ -12,7 +12,7 @@
   - scripts/hazards.js：避雷與提醒樹種，已依 SPEC 第 4 節「確定名單」更新（只含三區出現的樹種）；改名單後要執行 node scripts/fetch-wfs.js（不加 --refresh，只讀本機）重產 campus_trees.json
   - scripts/zone-stats.js：分區統計（node scripts/zone-stats.js），結果摘要見下方「分區統計結果」；第 2 次統計三區皆合格
 - 下一步（依序）：
-  1. 步驟 5：只對三區喬木查單棵 API（只帶 co，空格編碼 %20，每秒最多 1 筆，背景執行、逐筆存到 data/raw 可續查）
+  1. ~~步驟 5：查單棵 API~~（12/15 完成，結果見 12/15 待辦；原文在 data/raw/registration/）
   2. 用 2024 年樹圍重跑分區統計 → 輸出 data/trees.json（privacy 用熱點距離：<30 m＝1、30–60 m＝2、≥60 m＝3）→ 資料檢查小程式（SPEC 第 11 節）
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」
@@ -45,7 +45,11 @@
   - [ ] 步驟 5：逐棵查單棵 API（只帶 co，每秒 1 次）並輸出 data/trees.json
     - [x] scripts/fetch-registration.js：三區喬木 880 棵（皆有樹牌）；原文整份存到 data/raw/registration/{co}.json，失敗記在 data/raw/registration-errors.json；已存過的跳過可續查；401／403／429／503 或連續失敗 5 筆立刻停止
     - [x] 試抓 3 棵（白千層 M 41-60_0077、樟樹 N 0-0_0262、蒲葵 M 0-0_1176）：treeRegistration 與 treeRegistrationOriginal 的樹高、胸徑（treePath）、調查時間完全相同；白千層 18.4 m／81.2 cm，與樹語網頁一致
-    - [ ] 背景跑完全部（node scripts/fetch-registration.js，約 17 分鐘）
+    - [x] 背景跑完全部：880 棵全部成功、失敗 0、沒有觸發停止條件；兩組欄位 880 棵全部相同 → 以 treeRegistration 為準
+      - 調查日期：2024 年 869 棵、2012 年 11 棵（M 0-0_0019、M 0-0_0094、N 0-0_0019、N 0-0_0032、N 0-0_0042、N 0-0_0171、N 11-20_0098、N 11-20_0237、N 11-20_0508、N 21-40_0164、W 11-20_0077）
+      - 缺胸徑 3 棵：N 0-0_0027 龍柏、N 0-0_0047 印度橡膠樹、N 0-0_0201 桂花；缺樹高 1 棵：M 0-0_0060 第倫桃
+      - 非數字胸徑 1 棵：W 11-20_0077 山櫻花「18.14(分枝點)」（2012 年資料）
+      - 胸徑範圍 1.5–287 cm；registration/ 另有試抓的白千層 M 41-60_0077（不在三區）
     - 決定：查不到或缺胸徑的，這一步只記錄，輸出 trees.json 時再決定處理方式
     - 注意：回傳含調查人姓名等欄位，不要放進 trees.json
 - [x] 統計三區的樹數、避雷樹、老樹，確認區域是否合適（舊樹圍；2024 數據補上後再跑一次）
