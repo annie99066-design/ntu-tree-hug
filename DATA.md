@@ -89,3 +89,18 @@
 - 例外：為了決定範圍，可一次抓校總區資料做分析（特色樹分布圖），只存在 data/raw/，不上傳、不放進網站
 - 原始資料放在 data/raw/（不上傳 GitHub）；網站只放 data/trees.json 的三區資料
 - 網頁頁尾標示「資料來源：國立臺灣大學樹語系統」
+
+## 9. data/trees.json 的產生與處理方式（12/15 使用者決定）
+- 產生：node scripts/build-trees.js（只讀本機：campus_trees.json、registration/、species.json、zones.json）；之後執行 node scripts/check-trees.js
+- 樹高與胸徑以單棵 API 的 treeRegistration 為準（treeHeight、treePath）；名稱與學名用 species.json
+- 樹圍＝胸徑 × π（取到小數一位）
+- 只有 2012 年資料的 11 棵：直接使用，以 survey_year 標示調查年份
+- 缺胸徑的 3 棵（N 0-0_0027、N 0-0_0047、N 0-0_0201）：改用 tree_layer 舊樹圍，girth_source 標 tree_layer，dbh_cm 留 null；舊資料也沒有時 girth_cm 為 null（不推薦，仍顯示在地圖）
+  - 三棵都有舊樹圍（20.26、61.26、9.44 cm），但數值偏小，可能原本就是胸徑，待使用者判斷
+- 山櫻花 W 11-20_0077 胸徑「18.14(分枝點)」：取 18.14，measure_note 標「非標準量測位置」
+- 受保護老樹：有 tree_protection_co，或胸徑 ≥ 80 cm，或樹圍 ≥ 250 cm
+- 隱蔽度：與 zone-stats.js 相同的熱點距離算法
+- note 留空：提醒文字之後由 js/content.js 依樹種提供
+- SPEC 第 5 節以外另加的欄位：survey_year（調查年份）、girth_source（registration／tree_layer）、measure_note（量測備註）
+- 不放進 trees.json：調查人姓名、照片路徑等單棵 API 的其他欄位
+- 極端值（胸徑 < 5 或 > 150 cm、樹高 < 2 或 > 35 m、樹圍 < 10 或 > 500 cm）只由 check-trees.js 列出，不自動刪除

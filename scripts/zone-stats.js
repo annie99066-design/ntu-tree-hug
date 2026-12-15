@@ -1,5 +1,6 @@
 // 分區統計：讀 data/zones.json ＋ data/raw/campus_trees.json，依 SPEC 第 5 節合格標準逐區回報
-// 用法：node scripts/zone-stats.js（只讀本機檔案，不送請求）
+// 用法：node scripts/zone-stats.js（只讀本機檔案，不送請求；樹圍為 tree_layer 舊資料）
+//       node scripts/zone-stats.js --source=trees（樹圍、受保護老樹改用 data/trees.json 的 2024 年數據）
 // 判定方式與 scripts/zone-preview.html 相同，兩邊數字應一致
 import { readFile } from 'node:fs/promises';
 import { HAZARD_SPECIES, REMIND_ONLY } from './hazards.js';
@@ -18,6 +19,15 @@ const readJson = async f => JSON.parse((await readFile(new URL(f, DATA), 'utf8')
 
 const zonesFile = await readJson('zones.json');
 const trees = (await readJson('raw/campus_trees.json')).filter(t => t.isTree);
+const USE_TREES_JSON = process.argv.includes('--source=trees');
+if (USE_TREES_JSON) {
+  // 以 trees.json 覆蓋樹圍與受保護老樹（避雷分級兩邊相同）
+  const latest = new Map((await readJson('trees.json')).map(t => [t.id, t]));
+  for (const t of trees) {
+    const n = latest.get(t.co);
+    if (n) { t.girth = n.girth_cm; t.protected = n.protected; }
+  }
+}
 const species = (await readJson('raw/species.json')).rows;
 const rawIndex = await readJson('raw/campus_tree_with_index.json');
 
@@ -109,7 +119,7 @@ function zoneStats(z) {
   return { all, rec, checks, noGirth: all.filter(t => !t.girth).length };
 }
 
-console.log('===== 分區統計（樹圍為 tree_layer 舊資料）=====\n');
+console.log(`===== 分區統計（樹圍為${USE_TREES_JSON ? ' data/trees.json 2024 年數據' : ' tree_layer 舊資料'}）=====\n`);
 const results = [];
 for (const z of zones) {
   const s = zoneStats(z);
