@@ -2,7 +2,7 @@
 
 ## 專案
 - 單人期末專案，12/21 23:59 交件；手機優先的單頁網頁
-- 完整規格在 SPEC.md；進度在 PROGRESS.md
+- 完整規格在 SPEC.md；資料來源與已驗證事實在 DATA.md；進度在 PROGRESS.md
 - 開工先讀 PROGRESS.md；完成一項功能就更新它
 
 ## 技術
@@ -21,6 +21,13 @@
 - data/raw/：原始資料，不提交、網頁不讀取
 - scripts/：資料處理與資料檢查的小程式
 - assets/character、assets/trees、assets/intro：手繪素材
+
+## 遇到不確定時
+- 動手前，先列出這次要用的資料來源、檔案與步驟，讓使用者確認
+- 不要自行更換 SPEC.md 或 DATA.md 指定的資料來源、圖層或套件；需要偏離時，先停下來問
+- SPEC.md 或 DATA.md 沒寫清楚的地方，先問，不要猜
+- 做資料相關工作前，先讀 DATA.md
+- 不要用地名推估座標；Demo 區域範圍與地標一律以 data/zones.json 為準，缺少時請使用者在 zone-preview.html 畫出並下載
 
 ## 寫程式規則
 - 一次只做一個功能，對應 SPEC.md 的編號（例如 F3）

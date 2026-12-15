@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<!-- 開發用工具（不放進正式網站）：特色樹分布圖 + 畫 Demo 區範圍與地標，下載 data/zones.json -->
+<!-- 用 Live Server 開啟；資料讀 data/raw/campus_trees.json（由 scripts/fetch-wfs.js 產生） -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Demo 區範圍工具</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.js"></script>
+<style>
+  html, body, #map { height: 100%; margin: 0; }
+  #panel { position: absolute; z-index: 1000; bottom: 12px; left: 12px; width: 340px; max-height: 55%;
+    overflow: auto; background: #fff; padding: 8px 12px; font: 13px/1.5 sans-serif; box-shadow: 0 1px 6px #0004; }
+  #panel h3 { margin: 6px 0 2px; font-size: 14px; }
+  .warn { color: #c0392b; font-weight: bold; }
+  .ok { color: #2e7d32; }
+  .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <div id="warnings"></div>
+  <div id="stats">載入中…</div>
+  <div id="landmarks"></div>
+  <button id="download">下載 zones.json</button>
+</div>
+<script>
+// ===== 設定 =====
+const ZONE_NAMES = ['椰林大道／傅園', '醉月湖周邊', '總圖區'];
+const LANDMARK_NAMES = ['醉月湖', '總圖', '小福', '傅鐘', '校門', '傅園'];
+const ZONE_COLORS = { '椰林大道／傅園': '#e4572e', '醉月湖周邊': '#2e86ab', '總圖區': '#8e44ad' };
+const TARGET_MIN = 150, TARGET_MAX = 250;
+
+// 隱蔽度門檻（SPEC 第 5 節）：到最近人流熱點的距離（m）
+const PRIVACY_NEAR = 30;   // 未滿 30 m：1
+const PRIVACY_FAR = 60;    // 60 m 以上：3，其餘為 2
+const PRIVACY_MIN_TREES = 5;  // 隱蔽度 1 與 3 的可推薦樹各至少幾棵
+const HOTSPOT_MIN = 10, HOTSPOT_MAX = 20;
+const PRIVACY_COLORS = { 1: '#e74c3c', 2: '#f5b041', 3: '#1f618d' };
+
+// 特色樹分類（每棵樹只歸一類，依此順序判斷）
+const CATEGORIES = [
+  { key: 'high', label: '高級避雷', color: '#555555', test: t => t.hazard === 'high' },
+  { key: 'spiny', label: '低級避雷：尖刺', color: '#d35400', test: t => t.hazardType === '尖刺' },
+  { key: 'insect', label: '低級避雷：蟲蟻', color: '#b7950b', test: t => t.hazardType === '蟲蟻' },
+  { key: 'protected', label: '受保護老樹', color: '#c0392b', test: t => t.protected },
+  { key: 'g1', label: '樹圍 <80 cm', color: '#a9dfbf', test: t => t.girth && t.girth < 80 },
+  { key: 'g2', label: '樹圍 80–190 cm', color: '#27ae60', test: t => t.girth && t.girth <= 190 },
+  { key: 'g3', label: '樹圍 >190 cm', color: '#145a32', test: t => t.girth > 190 },
+  { key: 'nogirth', label: '缺樹圍', color: '#3498db', test: () => true },
+];
+
+// ===== 地圖 =====
+const map = L.map('map').setView([25.0172, 121.539], 17);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 20, maxNativeZoom: 19, attribution: '&copy; OpenStreetMap',
+}).addTo(map);
+const canvas = L.canvas({ padding: 0.5 });  // 樹點用 Canvas 繪製
+
+// Geoman 工具列：矩形、多邊形（範圍）、圖釘（地標）、圓點與線（人流熱點）、編輯頂點、整個移動、刪除
+map.pm.addControls({
+  position: 'topleft',
+  drawRectangle: true, drawPolygon: true, drawMarker: true,
+  drawCircle: false, drawCircleMarker: true, drawPolyline: true, drawText: false,
+  editMode: true, dragMode: true, removalMode: true, cutPolygon: false, rotateMode: false,
+});
+try { map.pm.setLang('zh_tw'); } catch { /* 沒有中文語系就用英文 */ }
+
+let trees = [];
+const zoneLayers = [];      // { layer, name }
+const landmarkLayers = [];  // { layer, name }
+const hotspotLayers = [];   // { layer, name, type: 'point' | 'line' }
+const privacyLayer = L.layerGroup();  // 隱蔽度圖層（預設關閉）
+
+// ===== 樹點 =====
+function categoryOf(t) {
+  return CATEGORIES.find(c => c.test(t)).key;
+}
+
+function popupText(t) {
+  return `<b>${t.name}</b><br>樹牌：${t.co}${t.unlabeled ? '（未掛牌）' : ''}`
+    + `<br>樹圍：${t.girth ? t.girth + ' cm（舊資料）' : '缺'}`
+    + (t.isTree && t.privacy ? `<br>隱蔽度 ${t.privacy}（距最近熱點 ${Math.round(t.hotspotDist)} m）` : '');
+}
+
+async function loadTrees() {
+  trees = await (await fetch('../data/raw/campus_trees.json')).json();
+  const groups = {};
+  const overlays = {};
+  for (const c of CATEGORIES) groups[c.key] = L.layerGroup();
+  const nonTree = L.layerGroup();
+
+  for (const t of trees) {
+    // pmIgnore：避免 Geoman 的編輯、移動、刪除模式動到樹點
+    const style = { renderer: canvas, radius: 3, weight: 1, pmIgnore: true };
+    if (!t.isTree) {
+      L.circleMarker([t.lat, t.lng], { ...style, color: '#bbb', fillOpacity: 0.4 })
+        .bindPopup(() => popupText(t) + '<br>非喬木').addTo(nonTree);
+      continue;
+    }
+    t.cat = categoryOf(t);
+    const color = CATEGORIES.find(c => c.key === t.cat).color;
+    L.circleMarker([t.lat, t.lng], { ...style, color, fillColor: color, fillOpacity: 0.8 })
+      .bindPopup(() => popupText(t)).addTo(groups[t.cat]);
+    t.privacyMarker = L.circleMarker([t.lat, t.lng], { ...style, color: '#999', fillOpacity: 0.8 })
+      .bindPopup(() => popupText(t)).addTo(privacyLayer);
+  }
+
+  for (const c of CATEGORIES) {
+    const n = trees.filter(t => t.cat === c.key).length;
+    overlays[`<span class="legend-dot" style="background:${c.color}"></span>${c.label}（${n}）`] = groups[c.key].addTo(map);
+  }
+  overlays[`<span class="legend-dot" style="background:#bbb"></span>非喬木（${trees.filter(t => !t.isTree).length}）`] = nonTree;
+  overlays['隱蔽度（<span class="legend-dot" style="background:' + PRIVACY_COLORS[1] + '"></span>1 '
+    + '<span class="legend-dot" style="background:' + PRIVACY_COLORS[2] + '"></span>2 '
+    + '<span class="legend-dot" style="background:' + PRIVACY_COLORS[3] + '"></span>3）'] = privacyLayer;
+  L.control.layers(null, overlays, { collapsed: false, position: 'topright' }).addTo(map);
+}
+
+// ===== 範圍與地標 =====
+function ask(message, options, fallback) {
+  const list = options.map((o, i) => `${i + 1}. ${o}`).join('\n');
+  const input = prompt(`${message}\n${list}\n（輸入編號）`, fallback);
+  return options[parseInt(input, 10) - 1] ?? null;
+}
+
+function addZone(layer, name, confirmed = false) {
+  layer.setStyle({ color: ZONE_COLORS[name], weight: 2, fillOpacity: 0.05 });
+  layer.bindTooltip(name, { permanent: true, direction: 'center' });
+  zoneLayers.push({ layer, name, confirmed: Boolean(confirmed) });
+  layer.on('pm:edit pm:dragend', update);
+}
+
+function addLandmark(layer, name) {
+  layer.bindTooltip(name, { permanent: true, direction: 'top' });
+  landmarkLayers.push({ layer, name });
+  layer.on('pm:dragend', update);
+}
+
+function addHotspot(layer, name, type) {
+  if (type === 'line') layer.setStyle({ color: '#e74c3c', weight: 6, opacity: 0.7 });
+  else layer.setStyle({ color: '#e74c3c', fillColor: '#e74c3c', fillOpacity: 0.9, radius: 8 });
+  layer.bindTooltip('熱點：' + name, { direction: 'top' });
+  hotspotLayers.push({ layer, name, type });
+  layer.on('pm:edit pm:dragend', update);
+}
+
+map.on('pm:create', ({ shape, layer }) => {
+  if (shape === 'CircleMarker' || shape === 'Line') {
+    const type = shape === 'Line' ? 'line' : 'point';
+    const name = prompt(type === 'line' ? '這條熱鬧道路的名稱？（例如：椰林大道）' : '這個人流熱點的名稱？（例如：小福門口）');
+    if (!name) { map.removeLayer(layer); return; }
+    addHotspot(layer, name.trim(), type);
+  } else if (shape === 'Marker') {
+    const used = landmarkLayers.map(l => l.name);
+    const missing = LANDMARK_NAMES.filter(n => !used.includes(n));
+    const name = ask('這個地標是？', LANDMARK_NAMES, String(LANDMARK_NAMES.indexOf(missing[0]) + 1));
+    if (!name) { map.removeLayer(layer); return; }
+    addLandmark(layer, name);
+  } else {
+    const name = ask('這個範圍是哪一區？', ZONE_NAMES, '1');
+    if (!name) { map.removeLayer(layer); return; }
+    addZone(layer, name);
+  }
+  update();
+});
+
+map.on('pm:remove', ({ layer }) => {
+  for (const list of [zoneLayers, landmarkLayers, hotspotLayers]) {
+    const i = list.findIndex(z => z.layer === layer);
+    if (i >= 0) list.splice(i, 1);
+  }
+  update();
+});
+
+// 多邊形頂點 [[lat, lng], ...]
+const polygonOf = layer => layer.getLatLngs()[0].map(p => [p.lat, p.lng]);
+
+// 射線法判斷點是否在多邊形內
+function inside([lat, lng], poly) {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ai, oi] = poly[i], [aj, oj] = poly[j];
+    if ((oi > lng) !== (oj > lng) && lat < ((aj - ai) * (lng - oi)) / (oj - oi) + ai) hit = !hit;
+  }
+  return hit;
+}
+
+// 線段相交
+function cross(a, b, c, d) {
+  const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
+}
+
+function overlaps(p, q) {
+  if (p.some(v => inside(v, q)) || q.some(v => inside(v, p))) return true;
+  for (let i = 0; i < p.length; i++) {
+    for (let j = 0; j < q.length; j++) {
+      if (cross(p[i], p[(i + 1) % p.length], q[j], q[(j + 1) % q.length])) return true;
+    }
+  }
+  return false;
+}
+
+// ===== 隱蔽度 =====
+// 經緯度換算成公尺（校園範圍小，用平面近似）
+const M_PER_LAT = 110574;
+const M_PER_LNG = 111320 * Math.cos(25.017 * Math.PI / 180);
+const toXY = ([lat, lng]) => [lng * M_PER_LNG, lat * M_PER_LAT];
+
+// 點到線段的距離（公尺）
+function segmentDist(p, a, b) {
+  const [px, py] = toXY(p), [ax, ay] = toXY(a), [bx, by] = toXY(b);
+  const dx = bx - ax, dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const k = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+  return Math.hypot(px - (ax + k * dx), py - (ay + k * dy));
+}
+
+// 目前所有熱點，轉成線段清單（點視為長度 0 的線段）
+function hotspotSegments() {
+  const segs = [];
+  for (const h of hotspotLayers) {
+    if (h.type === 'point') {
+      const p = h.layer.getLatLng();
+      segs.push([[p.lat, p.lng], [p.lat, p.lng]]);
+    } else {
+      const pts = h.layer.getLatLngs().map(p => [p.lat, p.lng]);
+      for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
+    }
+  }
+  return segs;
+}
+
+function updatePrivacy() {
+  const segs = hotspotSegments();
+  for (const t of trees) {
+    if (!t.isTree) continue;
+    if (!segs.length) { t.privacy = null; t.hotspotDist = null; }
+    else {
+      t.hotspotDist = Math.min(...segs.map(([a, b]) => segmentDist([t.lat, t.lng], a, b)));
+      t.privacy = t.hotspotDist < PRIVACY_NEAR ? 1 : t.hotspotDist < PRIVACY_FAR ? 2 : 3;
+    }
+    const color = t.privacy ? PRIVACY_COLORS[t.privacy] : '#999';
+    t.privacyMarker.setStyle({ color, fillColor: color });
+  }
+}
+
+// ===== 統計與警告 =====
+function zoneStats(poly) {
+  const z = trees.filter(t => t.isTree && inside([t.lat, t.lng], poly));
+  const rec = z.filter(t => t.hazard === 'none' && !t.protected && t.girth);
+  const bins = [z.filter(t => t.girth && t.girth < 80).length,
+    z.filter(t => t.girth >= 80 && t.girth <= 190).length,
+    z.filter(t => t.girth > 190).length];
+  const recMid = rec.filter(t => t.girth >= 80 && t.girth <= 190).length;
+  const privacyCount = [1, 2, 3].map(n => rec.filter(t => t.privacy === n).length);
+  const busyQuietAuto = privacyCount[0] >= PRIVACY_MIN_TREES && privacyCount[2] >= PRIVACY_MIN_TREES;
+  const checks = [
+    z.some(t => t.hazard === 'high'),
+    z.some(t => t.hazard === 'low'),
+    z.some(t => t.protected),
+    bins.every(n => n > 0) && recMid > rec.length / 2,
+  ];
+  return {
+    count: z.length, rec: rec.length, recMid, bins, checks, privacyCount, busyQuietAuto,
+    high: z.filter(t => t.hazard === 'high').length,
+    spiny: z.filter(t => t.hazardType === '尖刺').length,
+    insect: z.filter(t => t.hazardType === '蟲蟻').length,
+    protected: z.filter(t => t.protected).length,
+  };
+}
+
+const mark = ok => ok ? '<span class="ok">✔</span>' : '<span class="warn">✘</span>';
+
+function update() {
+  updatePrivacy();
+  const warnings = [];
+  let html = '';
+  let spinyTotal = 0, insectTotal = 0;
+
+  for (const name of ZONE_NAMES) {
+    const items = zoneLayers.filter(z => z.name === name);
+    if (items.length > 1) warnings.push(`「${name}」畫了 ${items.length} 個範圍，每區只能有一個`);
+    if (!items.length) { html += `<h3>${name}</h3>尚未畫出`; continue; }
+    const s = zoneStats(polygonOf(items[0].layer));
+    spinyTotal += s.spiny; insectTotal += s.insect;
+    const zone = items[0];
+    const passed = s.checks.filter(Boolean).length + (s.busyQuietAuto && zone.confirmed ? 1 : 0);
+    html += `<h3 style="color:${ZONE_COLORS[name]}">${name}</h3>`
+      + `喬木 ${s.count} 棵 ${mark(s.count >= TARGET_MIN && s.count <= TARGET_MAX)}（目標 ${TARGET_MIN}–${TARGET_MAX}）<br>`
+      + `樹圍 <80／80–190／>190：${s.bins.join('／')}；可推薦 ${s.rec}，其中 80–190 cm ${s.recMid}<br>`
+      + `${mark(s.checks[0])}高級避雷 ${s.high} ${mark(s.checks[1])}低級避雷 ${s.spiny + s.insect}（尖刺 ${s.spiny}、蟲蟻 ${s.insect}）<br>`
+      + `${mark(s.checks[2])}受保護老樹 ${s.protected} ${mark(s.checks[3])}樹圍級距<br>`
+      + `可推薦樹的隱蔽度 1／2／3：${hotspotLayers.length ? s.privacyCount.join('／') : '尚未標熱點'}<br>`
+      + `${mark(s.busyQuietAuto)}熱鬧與安靜初判（隱蔽度 1、3 各至少 ${PRIVACY_MIN_TREES} 棵）`
+      + ` <label><input type="checkbox" data-zone="${name}" ${zone.confirmed ? 'checked' : ''}>已確認</label><br>`
+      + `<b>5 項符合 ${passed} 項${passed >= 4 ? ' <span class="ok">合格</span>' : ' <span class="warn">不足（至少 4 項）</span>'}</b>`;
+  }
+
+  // 兩區重疊
+  for (let i = 0; i < zoneLayers.length; i++) {
+    for (let j = i + 1; j < zoneLayers.length; j++) {
+      if (overlaps(polygonOf(zoneLayers[i].layer), polygonOf(zoneLayers[j].layer))) {
+        warnings.push(`「${zoneLayers[i].name}」和「${zoneLayers[j].name}」範圍重疊`);
+      }
+    }
+  }
+  if (zoneLayers.length && spinyTotal === 0) warnings.push('三區合計沒有尖刺類低級避雷樹（必要）');
+  if (zoneLayers.length && insectTotal === 0) warnings.push('三區合計沒有蟲蟻類低級避雷樹');
+
+  const n = hotspotLayers.length;
+  if (n < HOTSPOT_MIN || n > HOTSPOT_MAX) warnings.push(`人流熱點目前 ${n} 個（點與線合計，建議 ${HOTSPOT_MIN}–${HOTSPOT_MAX} 個）`);
+
+  const used = landmarkLayers.map(l => l.name);
+  const missing = LANDMARK_NAMES.filter(n => !used.includes(n));
+  const dup = used.filter((n, i) => used.indexOf(n) !== i);
+  if (dup.length) warnings.push(`地標重複：${[...new Set(dup)].join('、')}`);
+
+  document.getElementById('warnings').innerHTML = warnings.map(w => `<div class="warn">⚠ ${w}</div>`).join('');
+  document.getElementById('stats').innerHTML = html;
+  document.getElementById('landmarks').innerHTML = '<h3>地標</h3>'
+    + (missing.length ? `尚缺：${missing.join('、')}` : '<span class="ok">六個地標都已放置</span>');
+}
+
+// 「熱鬧與安靜：已確認」勾選
+document.getElementById('stats').addEventListener('change', e => {
+  const name = e.target.dataset.zone;
+  if (!name) return;
+  zoneLayers.filter(z => z.name === name).forEach(z => { z.confirmed = e.target.checked; });
+  update();
+});
+
+// ===== 下載與載入 zones.json（座標順序 [lat, lng]） =====
+document.getElementById('download').onclick = () => {
+  const data = {
+    zones: zoneLayers.map(z => ({ name: z.name, polygon: polygonOf(z.layer), busyQuietConfirmed: z.confirmed })),
+    landmarks: landmarkLayers.map(l => {
+      const p = l.layer.getLatLng();
+      return { name: l.name, lat: p.lat, lng: p.lng };
+    }),
+    hotspots: hotspotLayers.map(h => {
+      if (h.type === 'line') return { name: h.name, type: 'line', line: h.layer.getLatLngs().map(p => [p.lat, p.lng]) };
+      const p = h.layer.getLatLng();
+      return { name: h.name, type: 'point', lat: p.lat, lng: p.lng };
+    }),
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'zones.json';
+  a.click();
+};
+
+async function loadZones() {
+  try {
+    const res = await fetch('../data/zones.json');
+    if (!res.ok) return;
+    const data = await res.json();
+    for (const z of data.zones ?? []) addZone(L.polygon(z.polygon).addTo(map), z.name, z.busyQuietConfirmed);
+    for (const h of data.hotspots ?? []) {
+      const layer = h.type === 'line' ? L.polyline(h.line) : L.circleMarker([h.lat, h.lng]);
+      addHotspot(layer.addTo(map), h.name, h.type);
+    }
+    for (const l of data.landmarks ?? []) addLandmark(L.marker([l.lat, l.lng]).addTo(map), l.name);
+  } catch {
+    // 還沒有 zones.json：從空白開始
+  }
+}
+
+start();
+async function start() {
+  await loadTrees();
+  await loadZones();
+  update();
+}
+</script>
+</body>
+</html>
