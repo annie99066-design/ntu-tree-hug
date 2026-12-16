@@ -3,13 +3,29 @@
 
 /* ===== 尺寸與圖片設定（要調整只改這一區） ===== */
 
-// 各縮放層級的顯示寬高（px）
+// 各縮放層級的顯示寬高（px）；normal 為 null＝一般樹（含避雷、老樹）改畫圓點
 export const ICON_SIZES = {
-  16: { normal: 12, recommend: 48 },
+  16: { normal: null, recommend: 48 },
   17: { normal: 18, recommend: 72 },
   18: { normal: 24, recommend: 96 },
   19: { normal: 28, recommend: 112 },
 };
+
+// 一般、低級避雷、高級避雷／不推薦名單的不透明度（樹圖和圓點相同）
+const TREE_OPACITY = 0.75;
+// 縮放 16 的圓點：直徑與分類顏色
+const DOT_DIAMETER = 6;
+const DOT_COLORS = { normal: '#647c50', low: '#edcd80', high: '#879eb1' };
+
+// 某分類的圓點樣式（圖片沒載到時也用這個）
+export function dotStyle(category) {
+  return {
+    radius: DOT_DIAMETER / 2,
+    stroke: false,
+    fillColor: DOT_COLORS[category] ?? DOT_COLORS.normal,
+    fillOpacity: TREE_OPACITY,
+  };
+}
 
 const IMAGE_DIR = 'assets/trees/';
 const IMAGE_EXT = '.png'; // 之後轉成 WebP 時改這裡
@@ -17,9 +33,9 @@ const IMAGE_EXT = '.png'; // 之後轉成 WebP 時改這裡
 // anchor：定位點（樹幹底部）在圖中的比例；size：用 ICON_SIZES 的哪一欄
 const TRUNK = [0.49, 0.95];
 const ICONS = {
-  normal:    { file: 'tree-normal',    anchor: TRUNK,        opacity: 0.6, size: 'normal' },
-  low:       { file: 'tree-low',       anchor: TRUNK,        opacity: 0.6, size: 'normal' },
-  high:      { file: 'tree-high',      anchor: TRUNK,        opacity: 0.6, size: 'normal' },
+  normal:    { file: 'tree-normal',    anchor: TRUNK,        opacity: TREE_OPACITY, size: 'normal' },
+  low:       { file: 'tree-low',       anchor: TRUNK,        opacity: TREE_OPACITY, size: 'normal' },
+  high:      { file: 'tree-high',      anchor: TRUNK,        opacity: TREE_OPACITY, size: 'normal' },
   recommend: { file: 'tree-recommend', anchor: [0.43, 0.90], opacity: 1,   size: 'recommend' },
   // 受保護老樹的鬍子：疊在分類樹圖上，同尺寸、同定位點
   beard:     { file: 'tree-protected', anchor: TRUNK,        opacity: 1,   size: 'normal' },
@@ -64,13 +80,14 @@ function sprite(key, size) {
 
 /* ===== 樹點圖層 ===== */
 // options.look = { icon: 'normal'|'low'|'high'|'recommend'|null, beard: boolean }
-// icon 為 null（足跡）或圖片沒載到時，照一般 circleMarker 畫圓點
+// icon 為 null（足跡）、縮放 16 或圖片沒載到時，照一般 circleMarker 畫圓點
 export const TreeMarker = L.CircleMarker.extend({
   // 圖示在畫布上的左上角與邊長；畫圓點時回傳 null
   _iconRect() {
     const icon = ICONS[this.options.look.icon];
     if (!icon || !images[this.options.look.icon]) return null;
     const size = iconSize(this._map.getZoom(), icon.size);
+    if (!size) return null; // 這個縮放層級畫圓點
     return { x: this._point.x - size * icon.anchor[0], y: this._point.y - size * icon.anchor[1], size };
   },
 

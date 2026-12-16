@@ -4,7 +4,7 @@ import { getFootprints, getArmSpan, setArmSpan, normalizeArmSpan } from './stora
 import { recommendTree, nextTree, getRanking, distanceM } from './recommend.js';
 import { openTreeScreen } from './hug.js';
 import { CARTO_API_KEY } from './config.js';
-import { TreeMarker, loadTreeIcons, iconSize } from './tree-icons.js';
+import { TreeMarker, loadTreeIcons, iconSize, dotStyle } from './tree-icons.js';
 
 /* ===== 風格設定（之後換手繪風格時只改這一區） ===== */
 
@@ -22,11 +22,8 @@ const BASEMAP = {
   },
 };
 
-// 樹圖示的尺寸、定位點、不透明度在 tree-icons.js；這裡只有畫成圓點時的樣式
-const CIRCLE_STYLE = {
-  footprint: { radius: 6, fillColor: '#d9a441', fillOpacity: 0.9, color: '#a87a22', weight: 1.5, opacity: 1 },
-  fallback:  { radius: 5, fillColor: '#8cc084', fillOpacity: 0.6, color: '#8cc084', weight: 1, opacity: 0.6 }, // 圖片沒載到時
-};
+// 樹圖示的尺寸、定位點、不透明度、分類圓點顏色在 tree-icons.js；這裡只有足跡圓點
+const FOOTPRINT_STYLE = { radius: 6, stroke: true, fillColor: '#d9a441', fillOpacity: 0.9, color: '#a87a22', weight: 1.5, opacity: 1 };
 
 // 推薦樹正下方的距離文字（樣式在 style.css 的 .recommend-distance）
 // iconAnchor 的 y 為負值＝往下移；定位點在樹幹底部，位移量跟著推薦圖示大小
@@ -162,17 +159,18 @@ function addZones(zones) {
 }
 
 /* ===== 樹點 ===== */
-// 一棵樹要畫成什麼：icon 為 null 畫圓點（足跡）
+// 一棵樹要畫成什麼：look 是樹圖，circle 是畫成圓點時的樣式（足跡、縮放 16）
 function lookForTree(tree) {
-  let icon = 'normal';
+  const category = tree.recommendable === false || tree.hazard === 'high' ? 'high'
+    : tree.hazard === 'low' ? 'low' : 'normal';
+  const footprint = footprints.has(tree.id);
+  let icon = category;
   if (tree.id === recommendedId) icon = 'recommend';
-  else if (footprints.has(tree.id)) icon = null;
-  else if (tree.recommendable === false || tree.hazard === 'high') icon = 'high';
-  else if (tree.hazard === 'low') icon = 'low';
+  else if (footprint) icon = null;
 
   return {
     look: { icon, beard: Boolean(tree.protected) && icon !== null && icon !== 'recommend' },
-    circle: footprints.has(tree.id) ? CIRCLE_STYLE.footprint : CIRCLE_STYLE.fallback,
+    circle: footprint ? FOOTPRINT_STYLE : dotStyle(category),
   };
 }
 

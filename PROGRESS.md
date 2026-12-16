@@ -26,7 +26,7 @@
      - 若手機會卡：先向使用者說明改法（首選：縮遠時畫小圓點，放大才畫樹圖）
      - commit SPEC.md 與新增 PNG：character 10、intro 19、trees 7（含鬍子 tree-protected.png）；完成後需 push，GitHub Pages 才會更新
      - 新增 js/tree-icons.js（canvas 繪製）、改 js/map.js 與 css/style.css（「我」的小人）
-     - 樹點大小隨縮放分級（取代原本固定 20 px 的想法）
+     - 樹點大小隨縮放分級（取代原本固定 20 px 的想法）；縮放 16 改用圓點；樹圖不透明度 75%
      - 受保護老樹改為「分類樹圖＋鬍子」（取代原本維持圓點的想法）；足跡仍用黃色圓點
      - WebP 不轉
 - 待決定：
