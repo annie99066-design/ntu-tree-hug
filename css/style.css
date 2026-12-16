@@ -305,19 +305,19 @@ button.active { background: #4f7a3d; }
   --hug-end-y: 0px;
   /* 顏色、透明度、圓角（之後統一美編時調）；透明度用 color-mix 混透明 */
   --hug-bg: #ebf1e4;            /* 中間動畫區背景 */
-  --hug-top-bg: #62798d;
-  --hug-top-alpha: 100%;
+  --hug-top-bg: #556d82;
+  --hug-top-alpha: 32%;
   --hug-top-radius: 0px;        /* 上方色塊下緣圓角 */
   --hug-top-line-color: #ffffff; /* 上方色塊下緣的裝飾線 */
-  --hug-top-line-alpha: 100%;
+  --hug-top-line-alpha: 76%;
   --hug-top-line-w: 4px;
   --hug-phrase-gap: 10px;        /* 短句與結束按鈕至少保持的距離 */
-  --hug-title-color: #efecf4;
+  --hug-title-color: #dad9de;
   --hug-back-color: #c9d0de;
-  --hug-bottom-bg: #fffbeb;
-  --hug-bottom-alpha: 86%;
+  --hug-bottom-bg: #ffffff;
+  --hug-bottom-alpha: 44%;
   --hug-bottom-radius: 0px;    /* 下方色塊上緣圓角 */
-  --hug-text-color: #4f644a;    /* 下方色塊文字 */
+  --hug-text-color: #73946b;    /* 下方色塊文字 */
   --hug-notes-bg: #e9e5d8;      /* 抱樹小提醒 */
   --hug-notes-alpha: 100%;
   --hug-notes-radius: 12px;
