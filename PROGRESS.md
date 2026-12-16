@@ -31,6 +31,7 @@
      - 受保護老樹改為「分類樹圖＋鬍子」（取代原本維持圓點的想法）；足跡仍用黃色圓點
      - WebP 不轉
   9. F7 擁抱（12/16 程式完成，待手機測試）；下一個：F8 調息（hug.js 的 startBreath）、F9 結束（finishHug）
+- 提醒：F1–F10 完成後、跑測試情境之前，提醒使用者做「統一美編」（見 12/19–12/21 待辦；含地圖底圖顏色用 ?layout 在 iPhone 上調）
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」
   - 預覽頁可加「自動暫存（localStorage）」與「載入 zones.json」按鈕（使用者尚未決定）
@@ -145,6 +146,13 @@
 - [ ] 12/17 晚上：止損檢查
 
 ### 12/19–12/21
+- [ ] 統一美編（F1–F10 都完成後、測試情境跑之前；AI 在這時要提醒使用者）
+  - 地圖底圖顏色：iPhone 上比電腦刺眼、不和諧。原因推測是 style.css 的 .basemap-tint 濾鏡（hue-rotate 35deg 各瀏覽器算法不同、saturate 1.3 在 iPhone 螢幕更鮮豔），濾鏡數值是在電腦螢幕上調的
+  - 使用者決定用做法 B：把 .basemap-tint 的濾鏡數值改成 CSS 變數，加進 ?layout 調整視窗（地圖 S4 也能開），讓使用者直接在 iPhone 上調、複製數值貼回
+  - 其他畫面（S5、S6 等）的顏色也以 iPhone 看到的為準一起調
+- [ ] 待修：iPhone Safari 開啟時沒有滿版，左右（與上下）有白邊（12/16 使用者回報，附截圖）
+  - 推測原因：#app 固定 aspect-ratio 9 / 19.5、高度 100dvh；Safari 有網址列與工具列，可視範圍比 9:19.5 寬，寬度就不夠填滿
+  - 可能改法：手機（觸控或窄螢幕）時 #app 改為填滿寬高、不鎖比例；電腦維持手機比例置中（AGENTS.md 規定）
 - [ ] 測試情境全部跑一次、修正
 - [ ] 部署到 GitHub Pages、產生 QR Code
   - 12/16 Pages 已啟用（main、root）：https://annie99066-design.github.io/ntu-tree-hug/ ；使用者手機確認順利；QR Code 尚未產生
