@@ -19,6 +19,14 @@ html, body {
   overflow: hidden;
   background: #eef3e8;
 }
+/* 手機：填滿可視範圍、不鎖比例（Safari 有網址列與工具列，可視範圍比 9:19.5 寬，鎖比例會露白邊） */
+@media (max-width: 600px) {
+  #app {
+    width: 100%;
+    max-width: none;
+    aspect-ratio: auto;
+  }
+}
 
 .screen {
   position: absolute;
