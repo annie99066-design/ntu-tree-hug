@@ -2,6 +2,7 @@
 import { TREE_TEXT, REMIND_TEXT, HUG_TEXT, DATA_SOURCE } from './content.js';
 import { getHugStats } from './api.js';
 import { openBreath } from './breath.js';
+import { loadImages, areLoaded, showLoading, hideLoading } from './loading.js';
 
 /* ===== S6 擁抱動畫速度（每秒幾格，可微調）===== */
 const HUG_SPEED = {
@@ -174,12 +175,19 @@ let hugTree = null;
 let treeTimer = null;
 let personTimer = null;
 let wakeLock = null;
+let hugToken = 0; // 每次進入 S6 加 1；圖載完時用來確認還是同一次擁抱
 
-// 預先載入所有格，第一輪播放才不會閃
-[...HUG_FRAMES.tree, ...HUG_FRAMES.intro, ...HUG_FRAMES.loop].forEach((src) => { new Image().src = src; });
+// 擁抱動畫的所有格（所有樹共用）
+const HUG_IMAGES = [...HUG_FRAMES.tree, ...HUG_FRAMES.intro, ...HUG_FRAMES.loop];
+
+// 進入 S4 後由 main.js 呼叫：在背景預先載入，第一輪播放才不會閃
+export function preloadHugImages() {
+  loadImages(HUG_IMAGES);
+}
 
 // 樹與小人分開計時
 function playHugAnimation() {
+  stopHugAnimation();
   let treeIndex = 0;
   $('hug-tree').src = HUG_FRAMES.tree[0];
   treeTimer = setInterval(() => {
@@ -281,8 +289,18 @@ function startHug(tree) {
   $('btn-hug-end').hidden = false;
   $('s6').hidden = false;
   scheduleFitPhrase();
-  playHugAnimation();
   requestWakeLock();
+  // 圖還沒載完：先蓋上載入畫面，載完才播放（期間返回手勢＝取消）
+  if (areLoaded(HUG_IMAGES)) playHugAnimation();
+  else {
+    const token = ++hugToken;
+    showLoading();
+    loadImages(HUG_IMAGES).then(() => {
+      if (token !== hugToken || hugPhase !== 'hugging') return;
+      hideLoading();
+      playHugAnimation();
+    });
+  }
   // 多一筆瀏覽紀錄：返回手勢＝取消擁抱、回到 S5
   history.pushState({ screen: 'hug' }, '');
   if (isDev) console.log('S6：開始擁抱', tree.id, tree.name_zh);
@@ -305,6 +323,8 @@ function completeHug() {
 
 // 擁抱中用返回手勢＝取消，不算抱過：不留足跡、不寫 Supabase、不記日記
 function cancelHug() {
+  hugToken += 1; // 載入中取消：載完也不播放
+  hideLoading();
   stopHug();
   hugPhase = null;
   hugTree = null;

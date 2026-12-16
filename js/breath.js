@@ -15,11 +15,20 @@ const CLOSE_EYES_MIN_SECONDS = 20;  // 引導結束後剩下的時間少於這�
 const DIM_MAX = 0.85;               // 閉眼期間畫面最暗（0～1，1＝全黑）
 const CIRCLE_SCALE = { small: 0.55, large: 1 }; // 呼吸圓圈縮放：吐氣後／吸氣後
 const NOISE = {
-  volume: 0.25,          // 最大音量（0～1）
+  volume: 0.7,           // 最大音量（0～1；太大可能破音）
   fadeInSeconds: 15,     // 漸強時間；畫面也在這段時間慢慢變亮
   fadeOutSeconds: 1,     // 點畫面後淡出時間
   autoStopSeconds: 120,  // 沒人按時，幾秒後自動停止
-  lowpassHz: 900,        // 濾掉高頻，聽起來像風聲
+};
+// 風的起伏：每隔 minSeconds～maxSeconds 隨機選新的音量比例與濾波中心頻率，慢慢滑過去
+const WIND = {
+  minSeconds: 2,
+  maxSeconds: 5,
+  gainMin: 0.4,          // 起伏時的音量比例（乘在 NOISE.volume 上）
+  gainMax: 1,
+  freqMin: 500,          // 帶通濾波中心頻率（Hz）；越高越像呼呼的風聲，越低越悶
+  freqMax: 1600,
+  q: 0.8,                // 濾波寬窄：越小越寬、越大聲；越大越像細細的風聲
 };
 const VIBRATE_PATTERN = [300, 150, 300]; // Android 時間到震動（iPhone 不支援，會略過）
 const TICK_MS = 200;
@@ -65,8 +74,9 @@ function releaseWakeLock() {
 
 // ===== 提醒聲：程式產生的柔和白噪音 =====
 let audioCtx = null;
-let noise = null; // { source, gain }
+let noise = null; // { source, filter, gust, gain }
 let noiseStopTimer = null;
+let gustTimer = null;
 
 // 必須在使用者點擊時呼叫：iPhone 只允許在點擊時開始播放聲音
 function unlockAudio() {
@@ -87,19 +97,43 @@ function unlockAudio() {
   }
 }
 
-// 棕色雜訊：白噪音累加後變得低沉柔和；首尾接起來，循環播放時不會有喀聲
+// 粉紅雜訊：中頻比棕色雜訊多，手機喇叭聽得清楚；首尾接起來，循環播放時不會有喀聲
 function makeNoiseBuffer(ctx) {
-  const length = ctx.sampleRate * 4;
+  const length = ctx.sampleRate * 6;
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  let last = 0;
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
   for (let i = 0; i < length; i++) {
-    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
-    data[i] = last * 3.5;
+    const white = Math.random() * 2 - 1;
+    b0 = 0.99886 * b0 + white * 0.0555179;
+    b1 = 0.99332 * b1 + white * 0.0750759;
+    b2 = 0.969 * b2 + white * 0.153852;
+    b3 = 0.8665 * b3 + white * 0.3104856;
+    b4 = 0.55 * b4 + white * 0.5329522;
+    b5 = -0.7616 * b5 - white * 0.016898;
+    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+    b6 = white * 0.115926;
   }
   const drift = data[length - 1] - data[0];
   for (let i = 0; i < length; i++) data[i] -= drift * (i / length);
   return buffer;
+}
+
+const randomBetween = (min, max) => min + Math.random() * (max - min);
+
+// 風的起伏：音量比例與濾波頻率慢慢滑到新的隨機值，到了再排下一次
+function scheduleGust() {
+  if (!noise) return;
+  const seconds = randomBetween(WIND.minSeconds, WIND.maxSeconds);
+  const now = audioCtx.currentTime;
+  const glide = (param, target) => {
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(param.value, now);
+    param.linearRampToValueAtTime(target, now + seconds);
+  };
+  glide(noise.gust.gain, randomBetween(WIND.gainMin, WIND.gainMax));
+  glide(noise.filter.frequency, randomBetween(WIND.freqMin, WIND.freqMax));
+  gustTimer = setTimeout(scheduleGust, seconds * 1000);
 }
 
 function playNoise() {
@@ -110,15 +144,19 @@ function playNoise() {
     source.buffer = makeNoiseBuffer(audioCtx);
     source.loop = true;
     const filter = audioCtx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = NOISE.lowpassHz;
-    const gain = audioCtx.createGain();
+    filter.type = 'bandpass';
+    filter.Q.value = WIND.q;
+    filter.frequency.value = randomBetween(WIND.freqMin, WIND.freqMax);
+    const gust = audioCtx.createGain(); // 風的起伏
+    gust.gain.value = randomBetween(WIND.gainMin, WIND.gainMax);
+    const gain = audioCtx.createGain(); // 漸強與淡出
     const now = audioCtx.currentTime;
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(NOISE.volume, now + NOISE.fadeInSeconds);
-    source.connect(filter).connect(gain).connect(audioCtx.destination);
+    source.connect(filter).connect(gust).connect(gain).connect(audioCtx.destination);
     source.start();
-    noise = { source, gain };
+    noise = { source, filter, gust, gain };
+    scheduleGust();
     noiseStopTimer = setTimeout(stopNoise, NOISE.autoStopSeconds * 1000);
   } catch (err) {
     if (isDev) console.warn('S7：提醒聲播放失敗', err);
@@ -127,7 +165,8 @@ function playNoise() {
 
 function stopNoise() {
   clearTimeout(noiseStopTimer);
-  noiseStopTimer = null;
+  clearTimeout(gustTimer);
+  noiseStopTimer = gustTimer = null;
   if (!noise || !audioCtx) return;
   const { source, gain } = noise;
   noise = null;

@@ -720,3 +720,33 @@ button.active { background: #4f7a3d; }
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* ===== 載入畫面（開場前、擁抱圖還沒載完時） ===== */
+/* 房間與葉子同一組縮放與位置：完整顯示（contain），上下補房間邊緣的顏色 */
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 3000; /* 蓋過所有畫面 */
+  background: #3C3C3C;
+}
+.loading-screen[hidden] { display: none; }
+.loading-screen img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* 圖還沒載入時不顯示破圖圖示 */
+.loading-screen img:not([src]) { visibility: hidden; }
+.loading-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 12%);
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  color: #f2efe6;
+}

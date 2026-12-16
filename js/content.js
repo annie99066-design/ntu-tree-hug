@@ -2,6 +2,9 @@
 
 export const DATA_SOURCE = '資料來源：國立臺灣大學樹語系統';
 
+// 載入畫面（開場前、擁抱圖還沒載完時）
+export const LOADING_TEXT = '載入中…';
+
 // 底圖版權標示（換底圖時一起改）
 export const MAP_ATTRIBUTION =
   '底圖：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'

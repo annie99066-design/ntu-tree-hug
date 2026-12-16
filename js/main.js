@@ -1,11 +1,22 @@
 // 畫面切換
 import { initMap } from './map.js';
+import { loadImages, showLoading, hideLoading } from './loading.js';
+import { preloadHugImages } from './hug.js';
 
 // 網址加上 ?dev 可跳過開場動畫（只供開發測試）
 const isDev = new URLSearchParams(location.search).has('dev');
 
 // 開場動畫佔位畫面停留時間（F1 完成後改成動畫結束時切換）
 const INTRO_PLACEHOLDER_MS = 1500;
+
+// 開場要用的圖（SPEC F1）：全部載完才開始播放開場
+const pad = (n) => String(n).padStart(2, '0');
+const INTRO_IMAGES = [
+  'assets/intro/room.png',
+  ...[1, 2, 3].map((n) => `assets/intro/sit-${pad(n)}.png`),
+  ...Array.from({ length: 12 }, (_, i) => `assets/intro/leaf-${pad(i + 1)}.png`),
+  ...[1, 2, 3].map((n) => `assets/intro/leaf-idle-${pad(n)}.png`),
+];
 
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach((el) => {
@@ -16,13 +27,20 @@ function showScreen(id) {
 // 進入 S4：畫面顯示後才建立地圖，Leaflet 才能算對尺寸
 function enterMap() {
   showScreen('s4');
-  initMap();
+  // 地圖建立後，在背景預先載入擁抱畫面的圖
+  Promise.resolve(initMap()).finally(preloadHugImages);
 }
 
 // TODO F2／F3：第一次進入時，S1 之後先進 S2 說明、S3 臂展設定
 if (isDev) {
+  hideLoading();
   enterMap();
 } else {
-  showScreen('s1');
-  setTimeout(enterMap, INTRO_PLACEHOLDER_MS);
+  // 載入畫面一開始就顯示（index.html 沒有 hidden），開場的圖載完才進 S1
+  showLoading();
+  loadImages(INTRO_IMAGES).then(() => {
+    hideLoading();
+    showScreen('s1');
+    setTimeout(enterMap, INTRO_PLACEHOLDER_MS);
+  });
 }
