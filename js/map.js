@@ -1,7 +1,7 @@
 // F4 地圖（S4）：樹點、區域、地標、定位、圖磚失敗提示
 import { MAP_TEXT, DATA_SOURCE, MAP_ATTRIBUTION } from './content.js';
-import { getFootprints } from './storage.js';
-import { recommendTree, nextTree } from './recommend.js';
+import { getFootprints, getArmSpan, setArmSpan, normalizeArmSpan } from './storage.js';
+import { recommendTree, nextTree, getRanking } from './recommend.js';
 import { CARTO_API_KEY } from './config.js';
 
 /* ===== 風格設定（之後換手繪風格時只改這一區） ===== */
@@ -30,6 +30,10 @@ const TREE_STYLE = {
   protected:   { color: '#3f5a36', weight: 2.5, opacity: 1 },
 };
 
+// 推薦樹正下方的距離文字（樣式在 style.css 的 .recommend-distance）
+// iconAnchor 的 y 為負值＝往下移，數值約為推薦圖示半徑＋間距；換手繪圖示時一起調整
+const RECOMMEND_DISTANCE = { className: 'recommend-distance', iconSize: [0, 0], iconAnchor: [0, -12] };
+
 // 區域外框樣式
 const ZONE_STYLE = { color: '#6f9a63', weight: 1.5, opacity: 0.5, fillColor: '#b9d4a8', fillOpacity: 0.12, dashArray: '4 4' };
 
@@ -57,8 +61,28 @@ let recommendedId = null;
 let userLatLng = null;
 let userMarker = null;
 let tapMode = false;
+let distanceMarker = null;
 
 const $ = (id) => document.getElementById(id);
+
+// ?dev：可用 ?dev&arm=180 暫時改臂展（不儲存）；Console 印出推薦前 5 名
+const params = new URLSearchParams(location.search);
+const isDev = params.has('dev');
+let armSpanOverride = isDev ? normalizeArmSpan(params.get('arm')) : null;
+
+function currentArmSpan() {
+  return armSpanOverride ?? getArmSpan();
+}
+
+// ?dev：Console 輸入 devSetArmSpan(180) 會儲存臂展並立刻重新推薦（模擬 F3）
+if (isDev) {
+  window.devSetArmSpan = (cm) => {
+    armSpanOverride = null;
+    const saved = setArmSpan(cm);
+    console.log('臂展已設為', saved, 'cm');
+    refreshRecommendation();
+  };
+}
 
 export async function initMap() {
   if (map) return;
@@ -160,17 +184,39 @@ function refreshTreeStyle(id) {
   if (marker && tree) marker.setStyle(styleForTree(tree));
 }
 
-// 醒目顯示推薦的樹（F5 呼叫；畫面上只醒目顯示這一棵）
-export function highlightRecommended(tree) {
+// 醒目顯示推薦的樹，正下方顯示距離（畫面上只醒目顯示這一棵；樹名留到 F6）
+export function highlightRecommended(tree, distanceM) {
   const prevId = recommendedId;
   recommendedId = tree ? tree.id : null;
   if (prevId) refreshTreeStyle(prevId);
-  if (tree) {
-    refreshTreeStyle(tree.id);
-    markerById.get(tree.id)?.bringToFront();
-    map.panTo([tree.lat, tree.lng]);
-    // TODO F5：旁邊顯示樹名與距離
+  if (!tree) {
+    distanceMarker?.remove();
+    distanceMarker = null;
+    return;
   }
+  refreshTreeStyle(tree.id);
+  markerById.get(tree.id)?.bringToFront();
+  map.panTo([tree.lat, tree.lng]);
+  showDistance(tree, distanceM);
+}
+
+function showDistance(tree, distanceM) {
+  const html = `<span>${MAP_TEXT.distance(roundDistance(distanceM))}</span>`;
+  if (distanceMarker) {
+    distanceMarker.setLatLng([tree.lat, tree.lng]);
+    distanceMarker.setIcon(L.divIcon({ ...RECOMMEND_DISTANCE, html }));
+  } else {
+    distanceMarker = L.marker([tree.lat, tree.lng], {
+      icon: L.divIcon({ ...RECOMMEND_DISTANCE, html }),
+      interactive: false,
+      keyboard: false,
+    }).addTo(map);
+  }
+}
+
+// 距離四捨五入到 10 m，最少顯示 10 m
+function roundDistance(m) {
+  return Math.max(10, Math.round(m / 10) * 10);
 }
 
 /* ===== 地標（另開一層，先用文字標籤，之後換成手繪圖） ===== */
@@ -297,23 +343,49 @@ function setUserLocation(latlng) {
   onLocationReady(latlng);
 }
 
-/* ===== 預留給 F5／F6 的呼叫位置 ===== */
+/* ===== F5 推薦 ===== */
 
-// 位置設定好之後：F5 自動推薦一棵
+// 位置設定好之後：自動推薦一棵
 function onLocationReady(latlng) {
-  const tree = recommendTree(trees, latlng, { solitude: $('solitude-toggle').checked });
-  if (tree) highlightRecommended(tree);
+  const options = { solitude: $('solitude-toggle').checked, armSpan: currentArmSpan() };
+  const result = recommendTree(trees, latlng, options);
+  if (isDev) logRanking(options);
+  if (result) highlightRecommended(result.tree, result.distanceM);
 }
 
-// 切換獨處模式：F5 重新推薦
-function onSolitudeChange() {
+// 切換獨處模式、修改臂展：重新排序後推薦（F3 修改臂展後也呼叫這個）
+export function refreshRecommendation() {
   if (userLatLng) onLocationReady(userLatLng);
 }
 
-// 換一棵：F5 依序給下一名
+function onSolitudeChange() {
+  refreshRecommendation();
+}
+
+// 換一棵：依序給下一名；還沒設定位置時提示
 function onNextClick() {
-  const tree = nextTree();
-  if (tree) highlightRecommended(tree);
+  if (!userLatLng) {
+    showHint(MAP_TEXT.needLocation);
+    return;
+  }
+  const result = nextTree();
+  if (isDev && result) console.log('換一棵：', result.tree.id, result.tree.name_zh, Math.round(result.distanceM), 'm');
+  if (result) highlightRecommended(result.tree, result.distanceM);
+}
+
+// ?dev：Console 印出前 5 名與分數（分數不放到畫面上）
+function logRanking(options) {
+  console.log(`推薦條件：臂展 ${options.armSpan} cm、獨處模式 ${options.solitude ? '開' : '關'}`);
+  console.table(getRanking().slice(0, 5).map((it) => ({
+    id: it.tree.id,
+    樹種: it.tree.name_zh,
+    樹圍cm: it.tree.girth_cm,
+    距離m: Math.round(it.distanceM),
+    隱蔽度: it.tree.privacy,
+    尺寸分: it.size.toFixed(2),
+    距離分: it.distance.toFixed(2),
+    總分: it.score.toFixed(3),
+  })));
 }
 
 // 點樹：F6 進入互動畫面

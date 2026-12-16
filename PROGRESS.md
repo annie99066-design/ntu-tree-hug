@@ -3,6 +3,7 @@
 ## 目前狀態
 - 12/15：資料前處理完成（data/trees.json 880 棵、檢查小程式）
 - 12/15：F4 地圖程式完成（底圖用 CARTO 備案；樹點、定位、地標、失敗提示可測）
+- 12/16：F5 推薦程式完成（待使用者手機測試）
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
@@ -18,7 +19,8 @@
   3. 待使用者決定：第 4 項在椰林、醉月湖仍不符（三區仍合格）；check-trees.js 列出的極端值與 3 棵舊樹圍是否處理
   4. ~~F4 地圖~~（12/15 程式完成）
   5. 使用者用 assets/map-reference/map-reference-z18.png 試描估時間；12/17 止損檢查後決定是否換手繪疊圖
-  6. 之後：F5 推薦（新對話；實作 js/recommend.js 的 recommendTree／nextTree，map.js 已有 highlightRecommended）
+  6. ~~F5 推薦~~（12/16 程式完成，待手機測試）
+  7. 之後：F6 互動畫面（新對話；map.js 的 onTreeSelected 目前只 console.log；樹名等資訊放在 F6）
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」
   - 預覽頁可加「自動暫存（localStorage）」與「載入 zones.json」按鈕（使用者尚未決定）
@@ -84,7 +86,19 @@
     - OSM 原始資料存在 data/raw/osm_reference.json（3.2 MB，不提交）
   - API key：js/config.js 集中管理，依 location.hostname 自動選用（localhost／127.0.0.1 用本機 key，其他用正式 key；兩把都已在 CARTO 後台限定網址）
   - 使用者測試通過（電腦）：點樹 Console 出現樹名、斷網出現「地圖載入失敗」
-- [ ] F5 推薦
+- [ ] F5 推薦（12/16 程式完成，待使用者手機測試）
+  - js/recommend.js：數值與權重集中在頂端；rankTrees（純計算，Node 可直接測）、recommendTree、nextTree、getRanking
+    - 候選：hazard 為 none、非受保護老樹、有樹圍（目前 697 棵）；「只提醒」樹種（蒲葵、柚子、第倫桃等）仍是候選
+    - 尺寸：r＝樹圍÷臂展，0.60–0.95 為 1 分；偏細 SIZE_FALLOFF_LOW 0.4（r＝0.20 歸零）、偏粗 SIZE_FALLOFF_HIGH 0.6（r＝1.55 歸零）
+    - 距離：1 − 直線距離÷400 m（不硬性排除）；隱蔽度 1／2／3 ＝ 0／0.5／1
+    - 權重：一般 尺寸 0.5／距離 0.5；獨處 0.35／0.35／隱蔽 0.3
+    - 不重複：同一次開啟網頁期間記錄已推薦的樹；換位置、獨處、臂展會重新排序並跳過已推薦的；697 棵都推薦過後從第一名重新開始
+    - 抱過的樹不排除；沒設定位置按「換一棵」顯示「請先設定位置」
+  - js/storage.js：getArmSpan（hug_armspan，預設 160，限制 130–200）、setArmSpan、normalizeArmSpan
+  - js/map.js：推薦樹沿用 TREE_STYLE.recommended；正下方只顯示距離「N m」（四捨五入到 10 m，RECOMMEND_DISTANCE）；不顯示樹名；refreshRecommendation() 給 F3 改臂展後呼叫
+  - 測試用：?dev&arm=180 暫時改臂展（不儲存）；?dev 下 Console 輸入 devSetArmSpan(180) 會儲存並立刻重新推薦；?dev 時 Console 印出前 5 名分數
+  - 三地標試算（臂展 160，Node）：傅園 一般→福木 21 m、獨處→竹柏 37 m；醉月湖 兩種模式前 5 名相同（周邊多為隱蔽度 3，畫面上仍會因不重複而換樹）；總圖 一般→小葉欖仁 31 m、獨處→臺灣欒樹 47 m
+  - 手繪素材建議補進 SPEC 第 9 節（待使用者決定）：6 個地標圖、受保護老樹外圈疊圖；選做：推薦樹第 2 張晃動圖、換一棵／獨處小圖示
 - [ ] F6 互動畫面、F7 擁抱
 - [ ] F8 調息、F9 結束、Supabase 串接
 - [ ] F2 說明、F3 臂展、F10 日記

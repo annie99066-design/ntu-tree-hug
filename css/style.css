@@ -59,6 +59,22 @@ html, body {
   pointer-events: none;
 }
 
+/* 推薦樹正下方的距離文字（位置偏移在 map.js 的 RECOMMEND_DISTANCE） */
+.recommend-distance {
+  background: none;
+  border: none;
+}
+.recommend-distance span {
+  display: inline-block;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2e5a34;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
+  pointer-events: none;
+}
+
 /* 「我」的位置（之後換成手繪小人） */
 .me-marker {
   width: 18px;

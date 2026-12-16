@@ -14,6 +14,8 @@ export const MAP_TEXT = {
   landmarkClose: '取消',
   solitude: '獨處模式',
   btnNext: '換一棵',
+  distance: (m) => `${m} m`,       // 推薦樹正下方的距離文字
+  needLocation: '請先設定位置',
 
   locating: '正在取得你的位置…',
   gpsFailed: 'GPS 沒辦法使用，請在地圖上點一下你的位置',

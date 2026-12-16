@@ -6,3 +6,6 @@ data/raw/
 Thumbs.db
 .vscode/
 node_modules/
+
+# 個人筆記與素材清單（只留在本機，不上傳）
+private/
