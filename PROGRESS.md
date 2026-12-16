@@ -98,6 +98,12 @@
   - js/map.js：推薦樹沿用 TREE_STYLE.recommended；正下方只顯示距離「N m」（四捨五入到 10 m，RECOMMEND_DISTANCE）；不顯示樹名；refreshRecommendation() 給 F3 改臂展後呼叫
   - 測試用：?dev&arm=180 暫時改臂展（不儲存）；?dev 下 Console 輸入 devSetArmSpan(180) 會儲存並立刻重新推薦；?dev 時 Console 印出前 5 名分數
   - 三地標試算（臂展 160，Node）：傅園 一般→福木 21 m、獨處→竹柏 37 m；醉月湖 兩種模式前 5 名相同（周邊多為隱蔽度 3，畫面上仍會因不重複而換樹）；總圖 一般→小葉欖仁 31 m、獨處→臺灣欒樹 47 m
+  - 12/16 調整：只提醒樹種扣分 REMIND_PENALTY 0.1（trees.json 新增 remind，共 142 棵）；Console 分數表加「提醒扣分」與臂展來源
+  - 12/16 新增 data/not-recommended.json（鍵「樹牌編號 中文名」、值為原因）：build-trees.js 輸出 recommendable、not_recommended_reason；check-trees.js 檢查編號與名稱、列出被排除的樹
+    - 目前 3 筆（醉月湖湖心）：E 21-30_0036 樟樹、E 21-30_0015 楓香（與前者座標完全相同，全部資料唯一一組重複座標）、N 0-0_0156 樟樹
+    - 地圖上與高級避雷同色（map.js 的 TREE_STYLE.notRecommended）
+  - 只提醒扣分：使用者決定維持 0.1（試算：一般模式前 3 名 0%；獨處＋臂展 190 時約 5% 位置仍會進前 3 名）
+  - 臂展測試：使用者確認沒有問題
   - 手繪素材建議補進 SPEC 第 9 節（待使用者決定）：6 個地標圖、受保護老樹外圈疊圖；選做：推薦樹第 2 張晃動圖、換一棵／獨處小圖示
 - [ ] F6 互動畫面、F7 擁抱
 - [ ] F8 調息、F9 結束、Supabase 串接

@@ -18,6 +18,13 @@ const trees = (await readJson('raw/campus_trees.json')).filter(t => t.isTree);
 const species = (await readJson('raw/species.json')).rows;
 const rawIndex = await readJson('raw/campus_tree_with_index.json');
 
+// 不推薦名單：鍵為「樹牌編號 中文名」（或只有樹牌編號），值為原因；底線開頭的鍵是說明
+const notRecommended = Object.entries(await readJson('not-recommended.json')).filter(([k]) => !k.startsWith('_'));
+function notRecommendedReason(id) {
+  const hit = notRecommended.find(([k]) => k.trim() === id || k.trim().startsWith(id + ' '));
+  return hit ? hit[1] : '';
+}
+
 // ===== 幾何（與 zone-stats.js 相同） =====
 function inside([lat, lng], poly) {
   let hit = false;
@@ -93,6 +100,9 @@ for (const t of trees) {
     survey_year: year,
     girth_source: girthSource,
     measure_note: measureNote,
+    remind: Boolean(t.remind),                   // 只提醒樹種（推薦時輕微扣分）
+    recommendable: !notRecommendedReason(t.co),  // false＝列入 data/not-recommended.json（仍顯示在地圖）
+    not_recommended_reason: notRecommendedReason(t.co),
   });
 }
 
@@ -103,4 +113,5 @@ console.log(`輸出 data/trees.json：${out.length} 棵`);
 for (const z of zonesFile.zones) console.log(`  ${z.name}：${out.filter(t => t.zone === z.name).length}`);
 console.log(`缺單棵 API 原始檔：${missing.length ? missing.join('、') : '無'}`);
 console.log(`缺胸徑（girth_source = missing）：${out.filter(t => t.girth_source === 'missing').map(t => t.id).join('、') || '無'}`);
+console.log(`不推薦名單：${out.filter(t => !t.recommendable).map(t => `${t.id} ${t.name_zh}`).join('、') || '無'}（名單共 ${notRecommended.length} 筆，編號核對見 check-trees.js）`);
 console.log(`沒有樹圍（不推薦）：${out.filter(t => !t.girth_cm).map(t => t.id).join('、') || '無'}`);

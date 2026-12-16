@@ -9,7 +9,8 @@ const HEIGHT_MIN = 2, HEIGHT_MAX = 35; // 樹高 m
 const GIRTH_MIN = 10, GIRTH_MAX = 500; // 樹圍 cm
 
 const REQUIRED = ['id', 'zone', 'name_zh', 'name_en', 'name_sci', 'lat', 'lng', 'height_m', 'dbh_cm',
-  'girth_cm', 'hazard', 'hazard_type', 'note', 'protected', 'privacy', 'survey_year', 'girth_source', 'measure_note'];
+  'girth_cm', 'hazard', 'hazard_type', 'note', 'protected', 'privacy', 'survey_year', 'girth_source', 'measure_note',
+  'remind', 'recommendable', 'not_recommended_reason'];
 const HAZARD_TYPES = { none: [''], low: ['尖刺', '蟲蟻'], high: ['乳汁', '落果'] };
 
 const DATA = new URL('../data/', import.meta.url);
@@ -63,6 +64,26 @@ report('protected 不是 true／false', trees.filter(t => typeof t.protected !==
 report('girth_source 與樹圍不符（registration 要有樹圍、missing 要為 null）', trees.filter(t =>
   !((t.girth_source === 'registration' && t.girth_cm > 0) || (t.girth_source === 'missing' && t.girth_cm === null))),
   t => `${label(t)} girth_source=${t.girth_source} girth_cm=${t.girth_cm}`);
+
+report('remind／recommendable 不是 true／false',
+  trees.filter(t => typeof t.remind !== 'boolean' || typeof t.recommendable !== 'boolean'));
+report('recommendable 與 not_recommended_reason 不一致', trees.filter(t => t.recommendable === !!t.not_recommended_reason));
+
+// 3b. 不推薦名單 data/not-recommended.json：編號要存在、名稱要對得上
+const notRec = Object.entries(await readJson('not-recommended.json')).filter(([k]) => !k.startsWith('_'));
+const notRecRows = notRec.map(([key, reason]) => {
+  const k = key.trim();
+  const tree = trees.find(t => k === t.id || k.startsWith(t.id + ' '));
+  const name = tree ? k.slice(tree.id.length).trim() : '';
+  return { key: k, reason, tree, name };
+});
+report('不推薦名單的編號不存在', notRecRows.filter(r => !r.tree), r => `「${r.key}」`);
+report('不推薦名單的名稱對不上', notRecRows.filter(r => r.tree && r.name && r.name !== r.tree.name_zh),
+  r => `「${r.key}」實際為 ${r.tree.name_zh}`);
+report('不推薦名單有，但 trees.json 沒有標記（請重跑 build-trees.js）',
+  notRecRows.filter(r => r.tree && r.tree.recommendable), r => label(r.tree));
+report('被排除的樹（不推薦，仍顯示在地圖）', trees.filter(t => !t.recommendable),
+  t => `${label(t)}：${t.not_recommended_reason}`, false);
 
 // 4. 數值合理範圍
 const val = t => `${label(t)} 胸徑 ${t.dbh_cm ?? '—'} cm、樹圍 ${t.girth_cm ?? '—'} cm、樹高 ${t.height_m ?? '—'} m（${t.survey_year}）`;

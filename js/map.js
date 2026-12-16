@@ -29,6 +29,8 @@ const TREE_STYLE = {
   recommended: { radius: 9, fillColor: '#2e8b3e', fillOpacity: 0.95, color: '#ffffff', weight: 3, opacity: 1 },
   protected:   { color: '#3f5a36', weight: 2.5, opacity: 1 },
 };
+// 不推薦名單（data/not-recommended.json，例如走不到）：與高級避雷相同
+TREE_STYLE.notRecommended = TREE_STYLE.hazardHigh;
 
 // 推薦樹正下方的距離文字（樣式在 style.css 的 .recommend-distance）
 // iconAnchor 的 y 為負值＝往下移，數值約為推薦圖示半徑＋間距；換手繪圖示時一起調整
@@ -158,6 +160,7 @@ function styleForTree(tree) {
   let base;
   if (tree.id === recommendedId) base = TREE_STYLE.recommended;
   else if (footprints.has(tree.id)) base = TREE_STYLE.footprint;
+  else if (tree.recommendable === false) base = TREE_STYLE.notRecommended;
   else if (tree.hazard === 'high') base = TREE_STYLE.hazardHigh;
   else if (tree.hazard === 'low') base = TREE_STYLE.hazardLow;
   else base = TREE_STYLE.normal;
@@ -375,7 +378,10 @@ function onNextClick() {
 
 // ?dev：Console 印出前 5 名與分數（分數不放到畫面上）
 function logRanking(options) {
-  console.log(`推薦條件：臂展 ${options.armSpan} cm、獨處模式 ${options.solitude ? '開' : '關'}`);
+  // 臂展來源：網址 arm 參數 > localStorage（hug_armspan）> 預設 160
+  const source = armSpanOverride != null ? '網址 arm 參數'
+    : localStorage.getItem('hug_armspan') != null ? 'localStorage' : '預設值';
+  console.log(`推薦條件：臂展 ${options.armSpan} cm（來源：${source}）、獨處模式 ${options.solitude ? '開' : '關'}`);
   console.table(getRanking().slice(0, 5).map((it) => ({
     id: it.tree.id,
     樹種: it.tree.name_zh,
@@ -384,6 +390,7 @@ function logRanking(options) {
     隱蔽度: it.tree.privacy,
     尺寸分: it.size.toFixed(2),
     距離分: it.distance.toFixed(2),
+    提醒扣分: it.penalty ? -it.penalty : '',
     總分: it.score.toFixed(3),
   })));
 }

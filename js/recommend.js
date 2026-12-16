@@ -16,6 +16,9 @@ const DISTANCE_ZERO_M = 400;
 // 隱蔽度等級 1–3 對應的分數
 const PRIVACY_SCORE = { 1: 0, 2: 0.5, 3: 1 };
 
+// 「只提醒」樹種（SPEC 第 4 節，trees.json 的 remind）從總分扣掉的分數
+const REMIND_PENALTY = 0.1;
+
 // 權重：一般與獨處模式
 const WEIGHTS = {
   normal:   { size: 0.5,  distance: 0.5,  privacy: 0 },
@@ -28,9 +31,9 @@ const shownIds = new Set(); // 已推薦過的樹 id
 
 /* ===== 計分 ===== */
 
-// 候選：排除高級與低級避雷、受保護老樹、缺少樹圍的樹
+// 候選：排除高級與低級避雷、受保護老樹、缺少樹圍、列入不推薦名單（data/not-recommended.json）的樹
 function isCandidate(tree) {
-  return tree.hazard === 'none' && !tree.protected && tree.girth_cm > 0;
+  return tree.hazard === 'none' && !tree.protected && tree.girth_cm > 0 && tree.recommendable !== false;
 }
 
 function sizeScore(girthCm, armSpanCm) {
@@ -60,7 +63,7 @@ export function distanceM(a, b) {
  * @param {Array} trees 全部樹
  * @param {{lat:number,lng:number}} userLatLng 使用者位置
  * @param {{solitude:boolean, armSpan:number}} options
- * @returns {Array<{tree:Object, distanceM:number, size:number, distance:number, privacy:number, score:number}>}
+ * @returns {Array<{tree:Object, distanceM:number, size:number, distance:number, privacy:number, penalty:number, score:number}>}
  */
 export function rankTrees(trees, userLatLng, options) {
   const w = options.solitude ? WEIGHTS.solitude : WEIGHTS.normal;
@@ -71,8 +74,9 @@ export function rankTrees(trees, userLatLng, options) {
       const size = sizeScore(tree.girth_cm, options.armSpan);
       const distance = distanceScore(d);
       const privacy = PRIVACY_SCORE[tree.privacy] ?? 0;
-      const score = w.size * size + w.distance * distance + w.privacy * privacy;
-      return { tree, distanceM: d, size, distance, privacy, score };
+      const penalty = tree.remind ? REMIND_PENALTY : 0;
+      const score = w.size * size + w.distance * distance + w.privacy * privacy - penalty;
+      return { tree, distanceM: d, size, distance, privacy, penalty, score };
     })
     .sort((a, b) => b.score - a.score || a.distanceM - b.distanceM);
 }
