@@ -21,6 +21,14 @@
   5. 使用者用 assets/map-reference/map-reference-z18.png 試描估時間；12/17 止損檢查後決定是否換手繪疊圖
   6. ~~F5 推薦~~（12/16 程式完成，待手機測試）
   7. ~~F6 互動畫面~~（12/16 完成並測試）；下一個：F7 擁抱（新對話；hug.js 的 startHug）
+  8. 地圖換手繪圖示（12/16 程式完成，待手機測試拖曳是否順暢；規格以 SPEC 第 9 節為準）
+     - 尺寸、定位點、不透明度、點擊範圍在 js/tree-icons.js 最上面；足跡與抱過的老樹畫黃色圓點
+     - 若手機會卡：先向使用者說明改法（首選：縮遠時畫小圓點，放大才畫樹圖）
+     - commit SPEC.md 與新增 PNG：character 10、intro 19、trees 7（含鬍子 tree-protected.png）；完成後需 push，GitHub Pages 才會更新
+     - 新增 js/tree-icons.js（canvas 繪製）、改 js/map.js 與 css/style.css（「我」的小人）
+     - 樹點大小隨縮放分級（取代原本固定 20 px 的想法）
+     - 受保護老樹改為「分類樹圖＋鬍子」（取代原本維持圓點的想法）；足跡仍用黃色圓點
+     - WebP 不轉
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」
   - 預覽頁可加「自動暫存（localStorage）」與「載入 zones.json」按鈕（使用者尚未決定）

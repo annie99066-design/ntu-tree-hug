@@ -4,6 +4,7 @@ import { getFootprints, getArmSpan, setArmSpan, normalizeArmSpan } from './stora
 import { recommendTree, nextTree, getRanking, distanceM } from './recommend.js';
 import { openTreeScreen } from './hug.js';
 import { CARTO_API_KEY } from './config.js';
+import { TreeMarker, loadTreeIcons, iconSize } from './tree-icons.js';
 
 /* ===== 風格設定（之後換手繪風格時只改這一區） ===== */
 
@@ -21,27 +22,28 @@ const BASEMAP = {
   },
 };
 
-// 樹的樣式（之後換成手繪圖示）；protected 是疊加在其他樣式上的外圈
-const TREE_STYLE = {
-  normal:      { radius: 5, fillColor: '#8cc084', fillOpacity: 0.55, color: '#8cc084', weight: 1, opacity: 0.6 },
-  hazardLow:   { radius: 5, fillColor: '#b8ab86', fillOpacity: 0.6,  color: '#b8ab86', weight: 1, opacity: 0.6 },
-  hazardHigh:  { radius: 5, fillColor: '#a3a3a3', fillOpacity: 0.6,  color: '#a3a3a3', weight: 1, opacity: 0.6 },
-  footprint:   { radius: 6, fillColor: '#d9a441', fillOpacity: 0.9,  color: '#a87a22', weight: 1.5, opacity: 1 },
-  recommended: { radius: 9, fillColor: '#2e8b3e', fillOpacity: 0.95, color: '#ffffff', weight: 3, opacity: 1 },
-  protected:   { color: '#3f5a36', weight: 2.5, opacity: 1 },
+// 樹圖示的尺寸、定位點、不透明度在 tree-icons.js；這裡只有畫成圓點時的樣式
+const CIRCLE_STYLE = {
+  footprint: { radius: 6, fillColor: '#d9a441', fillOpacity: 0.9, color: '#a87a22', weight: 1.5, opacity: 1 },
+  fallback:  { radius: 5, fillColor: '#8cc084', fillOpacity: 0.6, color: '#8cc084', weight: 1, opacity: 0.6 }, // 圖片沒載到時
 };
-// 不推薦名單（data/not-recommended.json，例如走不到）：與高級避雷相同
-TREE_STYLE.notRecommended = TREE_STYLE.hazardHigh;
 
 // 推薦樹正下方的距離文字（樣式在 style.css 的 .recommend-distance）
-// iconAnchor 的 y 為負值＝往下移，數值約為推薦圖示半徑＋間距；換手繪圖示時一起調整
-const RECOMMEND_DISTANCE = { className: 'recommend-distance', iconSize: [0, 0], iconAnchor: [0, -12] };
+// iconAnchor 的 y 為負值＝往下移；定位點在樹幹底部，位移量跟著推薦圖示大小
+const RECOMMEND_DISTANCE = { className: 'recommend-distance', iconSize: [0, 0] };
+const distanceOffset = (size) => Math.round(2 + size * 0.02);
 
 // 區域外框樣式
 const ZONE_STYLE = { color: '#6f9a63', weight: 1.5, opacity: 0.5, fillColor: '#b9d4a8', fillOpacity: 0.12, dashArray: '4 4' };
 
-// 「我」的圖示（之後換成手繪小人）
-const ME_ICON = { className: 'me-marker', iconSize: [18, 18], iconAnchor: [9, 9] };
+// 「我」的手繪小人：2 格抖動（動畫在 style.css）；定位點在兩腳之間（圖寬 52%、圖高 77%）
+const ME_SIZE = 48;
+const ME_ICON = {
+  className: 'me-marker',
+  html: '<img src="assets/character/me-01.png" alt=""><img src="assets/character/me-02.png" alt="">',
+  iconSize: [ME_SIZE, ME_SIZE],
+  iconAnchor: [Math.round(ME_SIZE * 0.52), Math.round(ME_SIZE * 0.77)],
+};
 
 /* ===== 數值設定 ===== */
 const MAP_LIMITS = {
@@ -109,6 +111,8 @@ export async function initMap() {
   trees = treeData;
   footprints = new Set(getFootprints());
 
+  await loadTreeIcons();
+
   setupBounds(zoneData.zones);
   addBasemap();
   addZones(zoneData.zones);
@@ -117,6 +121,7 @@ export async function initMap() {
   setupControls(zoneData.landmarks);
 
   map.on('click', onMapClick);
+  map.on('zoomend', placeDistance);
   startGps();
 }
 
@@ -157,24 +162,27 @@ function addZones(zones) {
 }
 
 /* ===== 樹點 ===== */
-function styleForTree(tree) {
-  let base;
-  if (tree.id === recommendedId) base = TREE_STYLE.recommended;
-  else if (footprints.has(tree.id)) base = TREE_STYLE.footprint;
-  else if (tree.recommendable === false) base = TREE_STYLE.notRecommended;
-  else if (tree.hazard === 'high') base = TREE_STYLE.hazardHigh;
-  else if (tree.hazard === 'low') base = TREE_STYLE.hazardLow;
-  else base = TREE_STYLE.normal;
+// 一棵樹要畫成什麼：icon 為 null 畫圓點（足跡）
+function lookForTree(tree) {
+  let icon = 'normal';
+  if (tree.id === recommendedId) icon = 'recommend';
+  else if (footprints.has(tree.id)) icon = null;
+  else if (tree.recommendable === false || tree.hazard === 'high') icon = 'high';
+  else if (tree.hazard === 'low') icon = 'low';
 
-  // 受保護老樹：加深色外圈（推薦樹維持推薦樣式）
-  if (tree.protected && tree.id !== recommendedId) return { ...base, ...TREE_STYLE.protected };
-  return base;
+  return {
+    look: { icon, beard: Boolean(tree.protected) && icon !== null && icon !== 'recommend' },
+    circle: footprints.has(tree.id) ? CIRCLE_STYLE.footprint : CIRCLE_STYLE.fallback,
+  };
 }
 
 function addTrees() {
-  trees.forEach((tree) => {
-    const marker = L.circleMarker([tree.lat, tree.lng], {
-      ...styleForTree(tree),
+  // 由北往南畫，南邊的樹蓋在北邊的樹上面
+  [...trees].sort((a, b) => b.lat - a.lat).forEach((tree) => {
+    const { look, circle } = lookForTree(tree);
+    const marker = new TreeMarker([tree.lat, tree.lng], {
+      ...circle,
+      look,
       bubblingMouseEvents: false, // 點樹時不觸發「點地圖選位置」
     }).addTo(map);
     marker.on('click', () => onTreeSelected(tree));
@@ -185,7 +193,9 @@ function addTrees() {
 function refreshTreeStyle(id) {
   const marker = markerById.get(id);
   const tree = trees.find((t) => t.id === id);
-  if (marker && tree) marker.setStyle(styleForTree(tree));
+  if (!marker || !tree) return;
+  const { look, circle } = lookForTree(tree);
+  marker.setLook(look, circle);
 }
 
 // 醒目顯示推薦的樹，正下方顯示距離（畫面上只醒目顯示這一棵；樹名留到 F6）
@@ -206,16 +216,24 @@ export function highlightRecommended(tree, distanceM) {
 
 function showDistance(tree, distanceM) {
   const html = `<span>${MAP_TEXT.distance(roundDistance(distanceM))}</span>`;
-  if (distanceMarker) {
-    distanceMarker.setLatLng([tree.lat, tree.lng]);
-    distanceMarker.setIcon(L.divIcon({ ...RECOMMEND_DISTANCE, html }));
-  } else {
-    distanceMarker = L.marker([tree.lat, tree.lng], {
-      icon: L.divIcon({ ...RECOMMEND_DISTANCE, html }),
-      interactive: false,
-      keyboard: false,
-    }).addTo(map);
+  if (!distanceMarker) {
+    distanceMarker = L.marker([tree.lat, tree.lng], { interactive: false, keyboard: false });
   }
+  distanceMarker.setLatLng([tree.lat, tree.lng]);
+  distanceMarker.options.distanceHtml = html;
+  placeDistance();
+  distanceMarker.addTo(map);
+}
+
+// 距離文字放在定位點下方；縮放改變時重算位移
+function placeDistance() {
+  if (!distanceMarker) return;
+  const offset = distanceOffset(iconSize(map.getZoom(), 'recommend'));
+  distanceMarker.setIcon(L.divIcon({
+    ...RECOMMEND_DISTANCE,
+    iconAnchor: [0, -offset],
+    html: distanceMarker.options.distanceHtml,
+  }));
 }
 
 // 距離四捨五入到 10 m，最少顯示 10 m

@@ -75,14 +75,23 @@ html, body {
   pointer-events: none;
 }
 
-/* 「我」的位置（之後換成手繪小人） */
+/* 「我」的手繪小人：兩格輪流顯示，每秒換 4 次 */
 .me-marker {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #e07a5f;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 1px #c0603f;
+  background: none;
+  border: none;
+  pointer-events: none;
+}
+.me-marker img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: me-frame 0.5s steps(1) infinite;
+}
+.me-marker img:nth-child(2) { animation-delay: -0.25s; }
+@keyframes me-frame {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
 }
 
 /* 上方提示列 */
