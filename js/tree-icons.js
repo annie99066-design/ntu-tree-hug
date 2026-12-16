@@ -7,15 +7,15 @@
 export const ICON_SIZES = {
   16: { normal: null, recommend: 48 },
   17: { normal: 18, recommend: 72 },
-  18: { normal: 24, recommend: 96 },
-  19: { normal: 28, recommend: 112 },
+  18: { normal: 32, recommend: 112 },
+  19: { normal: 44, recommend: 144 },
 };
 
 // 一般、低級避雷、高級避雷／不推薦名單的不透明度（樹圖和圓點相同）
 const TREE_OPACITY = 0.75;
 // 縮放 16 的圓點：直徑與分類顏色
 const DOT_DIAMETER = 6;
-const DOT_COLORS = { normal: '#647c50', low: '#edcd80', high: '#879eb1' };
+const DOT_COLORS = { normal: '#B4DEB1', low: '#F0D9A3', high: '#9fb1c1' };
 
 // 某分類的圓點樣式（圖片沒載到時也用這個）
 export function dotStyle(category) {
