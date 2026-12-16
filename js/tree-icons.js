@@ -8,7 +8,7 @@ export const ICON_SIZES = {
   16: { normal: null, recommend: 48 },
   17: { normal: 18, recommend: 72 },
   18: { normal: 28, recommend: 96 },
-  19: { normal: 36, recommend: 112 },
+  19: { normal: 38, recommend: 112 },
 };
 
 // 一般、低級避雷、高級避雷／不推薦名單的不透明度（樹圖和圓點相同）
