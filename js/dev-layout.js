@@ -1,0 +1,331 @@
+import { fitPhrase } from './hug.js';
+
+// 開發用：版面調整視窗（網址加 ?layout 才會載入，正式畫面不出現）
+// 「拖曳模式」開啟時，直接在 S6 畫面上拖動元素；也可以用滑桿微調；顏色、透明度、圓角也在這裡調
+// 調好後按「複製」，把數值貼回 css/style.css 的 .hug-screen；重新整理後會回到 style.css 的設定
+
+/* ===== 可調整的項目 =====
+ * drag：在畫面上拖哪個元素、拖哪個方向會改這個數值
+ *   per(screen)：拖 1 個單位要移動幾 px（單位是 px 時為 1）
+ *   sign：-1＝往上拖數值變大
+ * autoAtMin：滑桿拉到最小值＝auto
+ * type: 'color'：顏色選擇器；{ group } 是分組標題
+ */
+const CONTROLS = [
+  { group: '位置與大小' },
+  // 整組動畫（樹＋小人）；拖曳時要先按「拖：整組動畫」
+  { name: '--hug-stage-x', label: '整組動畫左右', min: -200, max: 200, step: 1, unit: 'px',
+    drag: { target: '.hug-stage', axis: 'x', per: () => 1 } },
+  { name: '--hug-stage-y', label: '整組動畫上下', min: -300, max: 300, step: 1, unit: 'px',
+    drag: { target: '.hug-stage', axis: 'y', per: () => 1 } },
+  { name: '--hug-stage-scale', label: '整組動畫縮放', min: 0.5, max: 1.5, step: 0.01, unit: '' },
+  { name: '--hug-person-x', label: '小人左右', min: -40, max: 40, step: 0.5, unit: '%',
+    drag: { target: '#hug-person', axis: 'x', per: (s) => s.querySelector('#hug-person').offsetWidth / 100 } },
+  { name: '--hug-person-y', label: '小人上下', min: -40, max: 40, step: 0.5, unit: '%',
+    drag: { target: '#hug-person', axis: 'y', per: (s) => s.querySelector('#hug-person').offsetHeight / 100 } },
+  { name: '--hug-person-scale', label: '小人縮放', min: 0.5, max: 1.5, step: 0.01, unit: '' },
+  { name: '--hug-phrase-x', label: '短句左右', min: -200, max: 200, step: 1, unit: 'px',
+    drag: { target: '#hug-phrase', axis: 'x', per: () => 1 } },
+  { name: '--hug-phrase-top', label: '短句離頂部', min: 0, max: 95, step: 0.5, unit: '%',
+    drag: { target: '#hug-phrase', axis: 'y', per: (s) => s.querySelector('.hug-phrase-box').clientHeight / 100 } },
+  { name: '--hug-phrase-size', label: '短句字級', min: 16, max: 56, step: 1, unit: 'px' },
+  { name: '--hug-phrase-rotate', label: '短句傾斜', min: -30, max: 30, step: 0.5, unit: 'deg' },
+  { name: '--hug-phrase-gap', label: '短句與結束鈕最小距離', min: 0, max: 60, step: 1, unit: 'px' },
+  { name: '--hug-end-x', label: '結束鈕左右', min: -200, max: 200, step: 1, unit: 'px',
+    drag: { target: '#btn-hug-end', axis: 'x', per: () => 1 } },
+  { name: '--hug-end-y', label: '結束鈕上下', min: -200, max: 200, step: 1, unit: 'px',
+    drag: { target: '#btn-hug-end', axis: 'y', per: () => 1 } },
+  { name: '--hug-ask-top', label: '詢問框離頂部', min: 0, max: 85, step: 0.5, unit: '%',
+    drag: { target: '#hug-ask', axis: 'y', per: (s) => s.clientHeight / 100 } },
+  { name: '--hug-top-h', label: '上方色塊高度', min: 30, max: 160, step: 1, unit: 'px',
+    drag: { target: '#dev-handle-top', axis: 'y', per: () => 1 } },
+  { name: '--hug-bottom-h', label: '下方色塊高度', min: 60, max: 500, step: 1, unit: 'px', autoAtMin: true,
+    drag: { target: '#dev-handle-bottom', axis: 'y', per: () => 1, sign: -1 } },
+  { name: '--hug-middle-pad', label: '動畫區上下留白', min: 0, max: 60, step: 1, unit: 'px' },
+  { name: '--hug-stage-reserve', label: '動畫區底部預留', min: 0, max: 400, step: 2, unit: 'px' },
+
+  { group: '背景與上方色塊' },
+  color('--hug-bg', '動畫區背景'),
+  color('--hug-top-bg', '上方色塊'),
+  alpha('--hug-top-alpha', '上方色塊透明度'),
+  radius('--hug-top-radius', '上方色塊圓角'),
+  color('--hug-top-line-color', '上方裝飾線顏色'),
+  alpha('--hug-top-line-alpha', '上方裝飾線透明度'),
+  { name: '--hug-top-line-w', label: '上方裝飾線粗細', min: 0, max: 8, step: 0.5, unit: 'px' },
+  color('--hug-title-color', '樹名文字'),
+  color('--hug-back-color', '返回鍵'),
+
+  { group: '下方色塊' },
+  color('--hug-bottom-bg', '下方色塊'),
+  alpha('--hug-bottom-alpha', '下方色塊透明度'),
+  radius('--hug-bottom-radius', '下方色塊圓角'),
+  color('--hug-text-color', '下方文字'),
+  color('--hug-notes-bg', '小提醒底色'),
+  alpha('--hug-notes-alpha', '小提醒透明度'),
+  radius('--hug-notes-radius', '小提醒圓角'),
+
+  { group: '結束按鈕與短句' },
+  color('--hug-end-bg', '結束鈕底色'),
+  alpha('--hug-end-alpha', '結束鈕透明度'),
+  color('--hug-end-color', '結束鈕文字'),
+  radius('--hug-end-radius', '結束鈕圓角'),
+  color('--hug-phrase-color', '短句顏色'),
+  { name: '--hug-phrase-opacity', label: '短句透明度', min: 0.1, max: 1, step: 0.05, unit: '' },
+
+  { group: '詢問框' },
+  color('--hug-ask-bg', '詢問框底色'),
+  alpha('--hug-ask-alpha', '詢問框透明度'),
+  radius('--hug-ask-radius', '詢問框圓角'),
+  color('--hug-ask-color', '詢問框文字'),
+  color('--hug-ask-btn-bg', '「好呀」按鈕底色'),
+  radius('--hug-ask-btn-radius', '選項按鈕圓角'),
+];
+// 只算真正的項目（不含分組標題）
+const ITEMS = CONTROLS.filter((c) => c.name);
+
+function color(name, label) { return { name, label, type: 'color', unit: '' }; }
+function alpha(name, label) { return { name, label, min: 0, max: 100, step: 1, unit: '%' }; }
+function radius(name, label) { return { name, label, min: 0, max: 40, step: 1, unit: 'px' }; }
+
+const PANEL_CSS = `
+.dev-layout { position: fixed; top: 8px; left: 8px; z-index: 99999; width: 220px;
+  font: 12px/1.35 sans-serif; color: #222; background: rgba(255,255,255,0.92);
+  border: 1px solid #999; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
+.dev-layout header { display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  padding: 6px 8px; background: #ddd; border-radius: 8px 8px 0 0; cursor: move; touch-action: none; }
+.dev-layout button { padding: 3px 8px; font-size: 12px; border-radius: 6px; background: #666; color: #fff; }
+.dev-layout button.on { background: #d0306a; }
+.dev-layout .body { padding: 6px 8px; max-height: 60vh; overflow-y: auto; }
+.dev-layout label { display: block; margin: 3px 0; }
+.dev-layout label span { float: right; font-family: monospace; }
+.dev-layout input[type=range] { width: 100%; margin: 0; }
+.dev-layout h4 { margin: 8px 0 2px; padding-top: 4px; border-top: 1px solid #bbb; font-size: 12px; }
+.dev-layout input[type=color] { width: 100%; height: 22px; padding: 0; border: none; }
+.dev-layout textarea { width: 100%; height: 80px; font: 11px monospace; }
+.dev-layout .row-btns { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+/* 拖曳模式：可拖的元素加虛線框 */
+.dev-drag-on [data-dev-drag] { outline: 2px dashed #d0306a; outline-offset: -2px;
+  touch-action: none; cursor: move; pointer-events: auto !important; user-select: none; }
+.dev-handle { position: absolute; left: 0; right: 0; height: 16px; z-index: 0; display: none;
+  background: repeating-linear-gradient(90deg, rgba(208,48,106,.35) 0 8px, transparent 8px 16px); }
+.dev-drag-on .dev-handle { display: block; }
+#dev-handle-top { bottom: -8px; }
+#dev-handle-bottom { top: -8px; }
+`;
+
+/**
+ * @param {HTMLElement} screen S6；數值寫在這個元素的 style 上
+ */
+export function initLayoutPanel(screen) {
+  const style = document.createElement('style');
+  style.textContent = PANEL_CSS;
+  document.head.append(style);
+
+  // 上下色塊的高度把手
+  const addHandle = (id, parentSel) => {
+    const h = document.createElement('div');
+    h.id = id;
+    h.className = 'dev-handle';
+    screen.querySelector(parentSel).append(h);
+  };
+  addHandle('dev-handle-top', '.hug-top');
+  addHandle('dev-handle-bottom', '.hug-bottom');
+  screen.querySelectorAll('img').forEach((img) => { img.draggable = false; });
+
+  const panel = document.createElement('div');
+  panel.className = 'dev-layout';
+  panel.innerHTML = `
+    <header><b>版面調整（S6）</b><button type="button" data-act="fold">收合</button></header>
+    <div class="body">
+      <div class="row-btns">
+        <button type="button" data-act="drag">拖曳模式：關</button>
+        <button type="button" data-act="who">拖：小人</button>
+        <button type="button" data-act="ask">顯示詢問框</button>
+      </div>
+      <div class="sliders"></div>
+      <div class="row-btns">
+        <button type="button" data-act="copy">複製</button>
+        <button type="button" data-act="reset">重設</button>
+      </div>
+      <textarea readonly></textarea>
+    </div>`;
+  document.body.append(panel);
+
+  const body = panel.querySelector('.body');
+  const output = panel.querySelector('textarea');
+  const sliders = panel.querySelector('.sliders');
+
+  // 預設值讀 style.css 的設定（auto 記為 null）
+  const computed = getComputedStyle(screen);
+  const defaults = {};
+  ITEMS.forEach((c) => {
+    const raw = computed.getPropertyValue(c.name).trim();
+    if (c.type === 'color') { defaults[c.name] = raw || '#000000'; return; }
+    const v = parseFloat(raw);
+    defaults[c.name] = Number.isNaN(v) ? null : v;
+  });
+
+  const values = {};
+  const inputs = {};
+  const labels = {};
+
+  // 寫入一個數值：更新畫面、滑桿與輸出
+  function setValue(c, v) {
+    if (c.type === 'color') {
+      values[c.name] = v;
+      screen.style.setProperty(c.name, v);
+      inputs[c.name].value = v;
+      labels[c.name].textContent = v;
+      updateOutput();
+      return;
+    }
+    if (v != null) {
+      v = Math.min(c.max, Math.max(c.min, Math.round(v / c.step) * c.step));
+      v = Number(v.toFixed(3));
+      if (c.autoAtMin && v <= c.min) v = null;
+    }
+    values[c.name] = v;
+    const css = v == null ? 'auto' : v + c.unit;
+    screen.style.setProperty(c.name, css);
+    inputs[c.name].value = v ?? c.min;
+    labels[c.name].textContent = css;
+    updateOutput();
+    fitPhrase(); // 版面改變後重算短句是否碰到結束按鈕
+  }
+
+  CONTROLS.forEach((c) => {
+    if (c.group) {
+      const h = document.createElement('h4');
+      h.textContent = c.group;
+      sliders.append(h);
+      return;
+    }
+    const label = document.createElement('label');
+    const value = document.createElement('span');
+    const input = document.createElement('input');
+    if (c.type === 'color') input.type = 'color';
+    else Object.assign(input, { type: 'range', min: c.min, max: c.max, step: c.step });
+    label.append(c.label, value, input);
+    sliders.append(label);
+    inputs[c.name] = input;
+    labels[c.name] = value;
+    input.addEventListener('input', () => setValue(c, c.type === 'color' ? input.value : Number(input.value)));
+  });
+
+  function updateOutput() {
+    const lines = ITEMS.map((c) => {
+      const v = values[c.name];
+      return `  ${c.name}: ${v == null ? 'auto' : v + c.unit};`;
+    });
+    output.value = `.hug-screen {\n${lines.join('\n')}\n}`;
+  }
+
+  ITEMS.forEach((c) => setValue(c, defaults[c.name]));
+
+  /* ===== 拖曳模式 ===== */
+  let dragOn = false;
+  let dragStage = false; // false＝拖小人、true＝拖整組動畫
+  const dragTargets = [...new Set(ITEMS.filter((c) => c.drag).map((c) => c.drag.target))];
+
+  function setDragMode(on) {
+    dragOn = on;
+    screen.classList.toggle('dev-drag-on', on);
+    dragTargets.forEach((sel) => {
+      const el = screen.querySelector(sel);
+      // 小人整片蓋在樹上，所以小人與整組動畫一次只能拖其中一個
+      const skip = sel === (dragStage ? '#hug-person' : '.hug-stage');
+      if (el) el.toggleAttribute('data-dev-drag', on && !skip);
+    });
+    const btn = panel.querySelector('[data-act="drag"]');
+    btn.textContent = `拖曳模式：${on ? '開' : '關'}`;
+    btn.classList.toggle('on', on);
+  }
+
+  screen.addEventListener('pointerdown', (e) => {
+    if (!dragOn) return;
+    const el = e.target.closest('[data-dev-drag]');
+    if (!el) return;
+    const sel = dragTargets.find((s) => screen.querySelector(s) === el);
+    const active = ITEMS.filter((c) => c.drag?.target === sel);
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const start = active.map((c) => {
+      // auto 的高度從目前實際高度開始拖
+      let v = values[c.name];
+      if (v == null) v = screen.querySelector('.hug-bottom').offsetHeight;
+      return { c, v, per: c.drag.per(screen) || 1 };
+    });
+
+    const move = (ev) => {
+      start.forEach(({ c, v, per }) => {
+        const d = c.drag.axis === 'x' ? ev.clientX - startX : ev.clientY - startY;
+        setValue(c, v + ((c.drag.sign ?? 1) * d) / per);
+      });
+    };
+    const up = () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  });
+
+  // 拖曳模式下，點可拖元素不觸發原本的功能（例如「結束」）
+  screen.addEventListener('click', (e) => {
+    if (dragOn && e.target.closest('[data-dev-drag]')) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  /* ===== 按鈕 ===== */
+  panel.addEventListener('click', (e) => {
+    const act = e.target.dataset?.act;
+    if (act === 'fold') {
+      body.hidden = !body.hidden;
+      e.target.textContent = body.hidden ? '展開' : '收合';
+    } else if (act === 'drag') {
+      setDragMode(!dragOn);
+    } else if (act === 'who') {
+      dragStage = !dragStage;
+      e.target.textContent = dragStage ? '拖：整組動畫' : '拖：小人';
+      setDragMode(dragOn);
+    } else if (act === 'ask') {
+      // 只切換顯示，方便調位置；不會改變擁抱流程
+      const ask = screen.querySelector('#hug-ask');
+      ask.hidden = !ask.hidden;
+      e.target.textContent = ask.hidden ? '顯示詢問框' : '隱藏詢問框';
+    } else if (act === 'reset') {
+      ITEMS.forEach((c) => setValue(c, defaults[c.name]));
+    } else if (act === 'copy') {
+      output.select();
+      // 剪貼簿不能用時（例如非 https），改成手動複製反白的文字
+      navigator.clipboard?.writeText(output.value).catch(() => {});
+      console.log(output.value);
+    }
+  });
+
+  // 拖曳標題列移動視窗
+  const header = panel.querySelector('header');
+  header.addEventListener('pointerdown', (e) => {
+    if (e.target.tagName === 'BUTTON') return;
+    const startX = e.clientX - panel.offsetLeft;
+    const startY = e.clientY - panel.offsetTop;
+    header.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      panel.style.left = `${ev.clientX - startX}px`;
+      panel.style.top = `${ev.clientY - startY}px`;
+    };
+    const up = () => {
+      header.removeEventListener('pointermove', move);
+      header.removeEventListener('pointerup', up);
+    };
+    header.addEventListener('pointermove', move);
+    header.addEventListener('pointerup', up);
+  });
+}

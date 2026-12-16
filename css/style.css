@@ -282,3 +282,225 @@ button.active { background: #4f7a3d; }
 }
 .tree-tags li { padding: 2px 10px; border-radius: 999px; background: #eef1ea; }
 #tree-data-source { margin-top: 14px; }
+
+/* ===== S6 擁抱 ===== */
+/* 版面數值集中在這裡；?layout 的調整視窗改的就是這些變數 */
+.hug-screen {
+  --hug-stage-x: -2px;       /* 整組動畫（樹＋小人）位移 */
+  --hug-stage-y: 56px;
+  --hug-stage-scale: 1.14;     /* 整組動畫縮放（以底部中央為基準；大於 1 可能被上下色塊切到） */
+  --hug-person-x: 0%;       /* 小人相對樹的水平位移（正數往右） */
+  --hug-person-y: 2.5%;     /* 小人相對樹的垂直位移（正數往下） */
+  --hug-person-scale: 0.93; /* 小人縮放 */
+  --hug-middle-pad: 0px;
+  --hug-stage-reserve: 150px; /* 動畫區底部預留給下方色塊的高度；下方色塊疊在動畫上，內容多寡不影響動畫大小 */    /* 中間動畫區上下留白 */
+  --hug-phrase-top: 71.5%;     /* 英文短句離中間區頂部 */
+  --hug-phrase-size: 34px;  /* 英文短句字級 */
+  --hug-phrase-rotate: -7deg;  /* 英文短句傾斜角度（負數＝逆時針） */
+  --hug-ask-top: 30%;       /* 詢問框離頂部 */
+  --hug-top-h: 52px;        /* 上方色塊高度（不含瀏海區） */
+  --hug-bottom-h: auto;     /* 下方色塊高度；auto＝依內容 */
+  --hug-phrase-x: 3px;      /* 英文短句水平位移 */
+  --hug-end-x: 0px;         /* 結束按鈕相對交界線中央的位移 */
+  --hug-end-y: 0px;
+  /* 顏色、透明度、圓角（之後統一美編時調）；透明度用 color-mix 混透明 */
+  --hug-bg: #ebf1e4;            /* 中間動畫區背景 */
+  --hug-top-bg: #62798d;
+  --hug-top-alpha: 100%;
+  --hug-top-radius: 0px;        /* 上方色塊下緣圓角 */
+  --hug-top-line-color: #ffffff; /* 上方色塊下緣的裝飾線 */
+  --hug-top-line-alpha: 100%;
+  --hug-top-line-w: 4px;
+  --hug-phrase-gap: 10px;        /* 短句與結束按鈕至少保持的距離 */
+  --hug-title-color: #efecf4;
+  --hug-back-color: #c9d0de;
+  --hug-bottom-bg: #fffbeb;
+  --hug-bottom-alpha: 86%;
+  --hug-bottom-radius: 0px;    /* 下方色塊上緣圓角 */
+  --hug-text-color: #4f644a;    /* 下方色塊文字 */
+  --hug-notes-bg: #e9e5d8;      /* 抱樹小提醒 */
+  --hug-notes-alpha: 100%;
+  --hug-notes-radius: 12px;
+  --hug-end-bg: #68adc4;
+  --hug-end-alpha: 93%;
+  --hug-end-color: #ffffff;
+  --hug-end-radius: 13px;
+  --hug-phrase-color: #62635f;
+  --hug-phrase-opacity: 0.9;
+  --hug-ask-bg: #ffffff;
+  --hug-ask-alpha: 80%;
+  --hug-ask-radius: 2px;
+  --hug-ask-color: #536a4d;
+  --hug-ask-btn-bg: #aeb894;
+  --hug-ask-btn-radius: 40px;
+  z-index: 2100; /* 蓋過 S5 */
+  display: flex;
+  flex-direction: column;
+  background: var(--hug-bg);
+  overflow: hidden;
+}
+.hug-screen [hidden] { display: none; }
+
+/* 上方色塊：返回鍵＋樹名｜區域 */
+.hug-top {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--hug-top-h) + env(safe-area-inset-top));
+  z-index: 2; /* 放大後的樹不蓋過上方色塊 */
+  padding-top: env(safe-area-inset-top);
+  border-radius: 0 0 var(--hug-top-radius) var(--hug-top-radius);
+  background: color-mix(in srgb, var(--hug-top-bg) var(--hug-top-alpha), transparent);
+}
+.hug-top::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--hug-top-line-w);
+  background: color-mix(in srgb, var(--hug-top-line-color) var(--hug-top-line-alpha), transparent);
+  pointer-events: none;
+}
+.hug-back {
+  position: absolute;
+  left: 6px;
+  bottom: 4px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--hug-back-color);
+  font-size: 24px;
+  font-weight: bold;
+}
+.hug-top h2 {
+  max-width: calc(100% - 110px);
+  margin: 0;
+  font-size: 16px;
+  color: var(--hug-title-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 中間：樹與小人在上下色塊之間等比縮放、完整顯示 */
+.hug-middle {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--hug-middle-pad) 0 calc(var(--hug-middle-pad) + var(--hug-stage-reserve));
+  container-type: size;
+}
+/* 樹與小人畫布比例相同（1080×1987、512×942），同寬疊放即對齊 */
+.hug-stage {
+  position: relative;
+  /* 等比縮放；畫面較細長時加寬，讓縮放後的寬度一定蓋滿左右（上方可能被上方色塊蓋住） */
+  width: max(min(100cqw, 100cqh * 1080 / 1987), (100cqw + 8px) / var(--hug-stage-scale));
+  aspect-ratio: 1080 / 1987;
+  transform: translate(var(--hug-stage-x), var(--hug-stage-y)) scale(var(--hug-stage-scale));
+  transform-origin: bottom center;
+}
+.hug-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#hug-person {
+  transform: translate(var(--hug-person-x), var(--hug-person-y)) scale(var(--hug-person-scale));
+}
+.hug-phrase-box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--hug-stage-reserve);
+  z-index: 1;
+  pointer-events: none;
+}
+.hug-phrase {
+  position: absolute;
+  top: var(--hug-phrase-top);
+  left: 12px;
+  right: 12px;
+  z-index: 1;
+  margin: 0;
+  font-family: "Gochi Hand", cursive;
+  font-size: var(--hug-phrase-size);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--hug-phrase-color);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  opacity: 0;
+  pointer-events: none;
+  /* --hug-phrase-lift 由 hug.js 計算：會碰到結束按鈕時往上推 */
+  transform: translate(var(--hug-phrase-x), var(--hug-phrase-lift, 0px)) rotate(var(--hug-phrase-rotate));
+}
+.hug-phrase.show { animation: hug-phrase-in 1.5s ease 0.3s forwards; }
+@keyframes hug-phrase-in { to { opacity: var(--hug-phrase-opacity); } }
+
+/* 下方色塊：結束按鈕跨在交界線上，內容在裡面捲動 */
+.hug-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  height: var(--hug-bottom-h);
+  max-height: 60%;
+  border-radius: var(--hug-bottom-radius) var(--hug-bottom-radius) 0 0;
+  background: color-mix(in srgb, var(--hug-bottom-bg) var(--hug-bottom-alpha), transparent);
+  color: var(--hug-text-color);
+}
+.hug-bottom-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 30px 18px calc(10px + env(safe-area-inset-bottom));
+  line-height: 1.6;
+}
+.hug-bottom-scroll .tree-notes {
+  margin-top: 0;
+  border-radius: var(--hug-notes-radius);
+  background: color-mix(in srgb, var(--hug-notes-bg) var(--hug-notes-alpha), transparent);
+}
+.btn-hug-end {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  transform: translate(calc(-50% + var(--hug-end-x)), calc(-50% + var(--hug-end-y)));
+  padding: 14px 36px;
+  font-size: 16px;
+  border-radius: var(--hug-end-radius);
+  background: color-mix(in srgb, var(--hug-end-bg) var(--hug-end-alpha), transparent);
+  color: var(--hug-end-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+/* 詢問框 */
+.hug-ask {
+  position: absolute;
+  top: var(--hug-ask-top);
+  left: 20px;
+  right: 20px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 18px;
+  border-radius: var(--hug-ask-radius);
+  background: color-mix(in srgb, var(--hug-ask-bg) var(--hug-ask-alpha), transparent);
+  color: var(--hug-ask-color);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  text-align: center;
+}
+.hug-ask p { margin: 0 0 6px; font-size: 17px; line-height: 1.6; }
+.hug-ask button { padding: 12px; font-size: 15px; border-radius: var(--hug-ask-btn-radius); }
+#btn-breath-yes { background: var(--hug-ask-btn-bg); }

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>臺大抱樹地圖</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
@@ -70,6 +73,36 @@
       <p id="tree-hug-count" class="tree-sub"></p>
       <ul id="tree-tags" class="tree-tags"></ul>
       <p class="data-source" id="tree-data-source"></p>
+    </div>
+  </section>
+
+  <!-- S6 擁抱（蓋在 S5 上面）；圖層由下到上：樹、小人 -->
+  <section id="s6" class="screen hug-screen" hidden>
+    <header class="hug-top">
+      <button type="button" id="btn-hug-back" class="hug-back"></button>
+      <h2 id="hug-title"></h2>
+    </header>
+    <div class="hug-middle">
+      <div class="hug-stage">
+        <img id="hug-tree" src="data:," alt="">
+        <img id="hug-person" src="data:," alt="">
+      </div>
+      <!-- 短句的位置以「上方色塊到預留區之間」計算，不受下方色塊內容影響 -->
+      <div class="hug-phrase-box"><p id="hug-phrase" class="hug-phrase"></p></div>
+    </div>
+    <div class="hug-bottom">
+      <!-- 結束按鈕放在捲動區外面，才不會被裁掉 -->
+      <button type="button" id="btn-hug-end" class="btn-hug-end"></button>
+      <div class="hug-bottom-scroll">
+        <div id="hug-notes" class="tree-notes"></div>
+        <dl id="hug-facts" class="tree-facts"></dl>
+        <p class="data-source" id="hug-data-source"></p>
+      </div>
+    </div>
+    <div id="hug-ask" class="hug-ask" hidden>
+      <p id="hug-ask-text"></p>
+      <button type="button" id="btn-breath-yes"></button>
+      <button type="button" id="btn-breath-no" class="btn-ghost"></button>
     </div>
   </section>
 

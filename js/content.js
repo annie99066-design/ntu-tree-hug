@@ -74,3 +74,21 @@ export const REMIND_TEXT = {
   '肯氏南洋杉': '枝條上的葉子又尖又硬，請小心~',
   '叢立孔雀椰子': '果實可能會刺激皮膚，請勿觸碰落果。',
 };
+
+// S6 擁抱（F7）
+export const HUG_TEXT = {
+  back: '<',
+  backLabel: '取消擁抱，返回',  // 給螢幕閱讀器
+  title: (name, zone) => `${name}｜${zone}`,
+  // 每次進入擁抱畫面隨機選 1 句
+  phrases: [
+    'Listen to the leaves.',
+    "The tree's saying hi.",
+    'A sweet nap for us.',
+    'Tree hugger certified.',
+  ],
+  end: '結束',
+  ask: '你願不願意與樹木一起開始呼吸練習？',
+  yes: '好呀，一起呼吸',
+  no: '下次吧',
+};

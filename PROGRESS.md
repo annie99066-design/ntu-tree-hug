@@ -4,6 +4,7 @@
 - 12/15：資料前處理完成（data/trees.json 880 棵、檢查小程式）
 - 12/15：F4 地圖程式完成（底圖用 CARTO 備案；樹點、定位、地標、失敗提示可測）
 - 12/16：F5 推薦程式完成（待使用者手機測試）
+- 12/16：F7 擁抱程式完成（待使用者手機測試）
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
@@ -29,6 +30,7 @@
      - 樹點大小隨縮放分級（取代原本固定 20 px 的想法）；縮放 16 改用圓點；樹圖不透明度 75%
      - 受保護老樹改為「分類樹圖＋鬍子」（取代原本維持圓點的想法）；足跡仍用黃色圓點
      - WebP 不轉
+  9. F7 擁抱（12/16 程式完成，待手機測試）；下一個：F8 調息（hug.js 的 startBreath）、F9 結束（finishHug）
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」
   - 預覽頁可加「自動暫存（localStorage）」與「載入 zones.json」按鈕（使用者尚未決定）
@@ -117,7 +119,26 @@
   - js/hug.js（S5，蓋在地圖上面，地圖不重建）、js/api.js（getHugStats 先回傳 null，Supabase 串接時改這裡）、文案在 content.js 的 TREE_TEXT、REMIND_TEXT
   - 樹形佔位圖 assets/trees/tree-{broadleaf,banyan,conifer}-{thin,thick}.png、tree-palm.png（scripts/make-tree-placeholders.js，不覆蓋既有檔）；手繪圖用同檔名蓋掉即可，改 WebP 時改 hug.js 的 IMAGE_EXT
   - 高級避雷、不推薦名單：沒有擁抱按鈕（SPEC F6 已更新）；擁抱按鈕接到 hug.js 的空函式 startHug
-- [ ] F7 擁抱
+- [ ] F7 擁抱（12/16 程式完成，待使用者手機測試）
+  - js/hug.js：速度 HUG_SPEED、格檔名 HUG_FRAMES 在檔案最上面；樹與小人分開計時；Screen Wake Lock 不支援時略過，切回網頁時重新申請
+  - 流程：hugPhase＝hugging → 按「結束」＝完成（asking，顯示詢問）；擁抱中返回手勢＝取消（不算抱過，不呼叫 F8／F9）；詢問中返回手勢＝視同「下次吧」
+  - 兩個選項：startBreath(tree)（F8）、finishHug(tree)（F9）目前是空函式；暫時關掉 S6、S5 回到地圖（answerBreath 裡的 TODO，F8／F9 時改掉）
+  - 足跡、Supabase、日記只在完成擁抱後由 F9 記錄
+  - 版面數值是 css/style.css 的 .hug-screen CSS 變數；開發用調整視窗 js/dev-layout.js（網址 ?layout 或 ?dev&layout，可拖曳、複製數值貼回 style.css）
+  - 文案在 content.js 的 HUG_TEXT
+  - 12/16 版面改為三段式（SPEC F7 已更新）：上方色塊（「<」返回鍵＝返回手勢、樹名｜區域）、中間樹與小人等比縮放完整顯示＋隨機英文短句（Gochi Hand，淡入）、下方色塊（抱樹小提醒、樹高／樹圍／合抱、資料來源）；「結束」按鈕跨在下方色塊交界
+    - hug.js 抽出 careNotes、factRows，S5、S6 共用
+    - 調整視窗項目改為：小人位移／縮放、動畫區留白、短句位置／字級、詢問框位置（整組寬度、離底部、結束按鈕位置拿掉）；改版後小人對齊可能要重調
+    - 樹種介紹不放：species.json 只有 htmlEditor（介紹 HTML，三區只有大王椰子有內容）、link（三區 45 種有外部網址，來源 11 個網站）、seasonSpring～Winter（on／off，三區 14 種有標）
+  - 12/16 版面調整視窗改為可拖曳（js/dev-layout.js，網址 ?layout）：按「拖曳模式」後直接拖小人、短句、結束按鈕、詢問框（「顯示詢問框」只切換顯示）、上下色塊邊緣（改高度）；縮放與字級用滑桿；拖曳模式下點結束不會觸發；按「複製」把 .hug-screen 數值貼回 style.css
+    - style.css 新增變數：--hug-top-h、--hug-bottom-h（auto＝依內容，最高 60%）、--hug-phrase-x、--hug-end-x、--hug-end-y
+    - 整組動畫（樹＋小人）可拖曳與縮放：--hug-stage-x、--hug-stage-y、--hug-stage-scale；小人圖整片蓋在樹上，所以用「拖：小人／拖：整組動畫」切換
+    - 12/16 使用者調好的 S6 數值（位置、顏色）已寫回 style.css；新增短句傾斜 --hug-phrase-rotate（使用者設為 -7deg）
+    - 修正：有小提醒時下方色塊變高、動畫被壓小，調好的位置失效 → 下方色塊改為疊在動畫上（absolute），動畫區固定預留底部 --hug-stage-reserve（150px），每棵樹的動畫大小一致；內容多時色塊往上蓋住樹的下半部
+    - 修正：細長的手機左右露白邊 → .hug-stage 寬度至少為「畫面寬 ÷ 縮放」，左右一定蓋滿（SPEC F7 改為「左右填滿，上方可被蓋住」）；短句改放在 .hug-phrase-box（底部扣掉預留區），不再被下方色塊蓋住
+    - 12/16 新顏色寫回；上方色塊下緣加白色裝飾線（--hug-top-line-color／alpha／w，用 ::after）；短句會碰到結束按鈕時自動往上推（hug.js 的 fitPhrase，算出 --hug-phrase-lift；進入畫面、字體載入、視窗改變時重算；最小距離 --hug-phrase-gap）
+    - 也能調顏色、透明度、圓角（分組：背景與上方色塊、下方色塊、結束按鈕與短句、詢問框）；透明度用 color-mix（iOS 16.2 以上）；結束鈕圓角由 999px 改為 30px（外觀相同）
+  - 12/16 推薦樹改為貓耳樹（tree-recommend.png），定位點仍為 0.43、0.90，程式不用改；淺綠白點樹改名 tree-recommend-2.png 備用、程式不載入
 - [ ] F8 調息、F9 結束、Supabase 串接
 - [ ] F2 說明、F3 臂展、F10 日記
 - [ ] F1 開場動畫
