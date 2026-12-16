@@ -197,3 +197,79 @@ button.active { background: #4f7a3d; }
 .basemap-tint {
   filter: sepia(0.25) hue-rotate(35deg) saturate(1.3) brightness(1.04) contrast(0.92);
 }
+
+/* ===== S5 互動畫面 ===== */
+.tree-screen {
+  z-index: 2000; /* 蓋過地圖與控制列 */
+  display: flex;
+  flex-direction: column;
+  background: #eef3e8;
+}
+.tree-stage {
+  position: relative;
+  flex: 0 0 55%;
+  min-height: 0;
+}
+.tree-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.tree-stage img.gray { filter: grayscale(1); opacity: 0.75; }
+.btn-back {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #4b5846;
+}
+.btn-hug {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  padding: 14px 24px;
+  font-size: 16px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.btn-hug[hidden] { display: none; }
+
+.tree-info {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 18px calc(10px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: #fff;
+  line-height: 1.6;
+}
+.tree-info [hidden] { display: none; }
+.tree-info h2 { margin: 0; font-size: 22px; }
+.tree-sub { margin: 0; font-size: 13px; color: #6b7666; }
+.tree-sci { font-style: italic; }
+.tree-notes {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6f1de;
+  font-size: 14px;
+}
+.tree-notes.high { background: #ececec; }
+.tree-notes h3 { margin: 0; font-size: 16px; }
+.tree-notes p { margin: 4px 0; }
+.tree-facts { margin: 12px 0; font-size: 14px; }
+.tree-facts div { display: flex; gap: 12px; }
+.tree-facts dt { width: 3em; color: #6b7666; }
+.tree-facts dd { margin: 0; }
+.tree-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.tree-tags li { padding: 2px 10px; border-radius: 999px; background: #eef1ea; }
+#tree-data-source { margin-top: 14px; }

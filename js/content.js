@@ -26,3 +26,51 @@ export const MAP_TEXT = {
   tileError: '地圖載入失敗，請檢查網路後重新整理',
   tileReload: '重新整理',
 };
+
+/* ===== S5 互動畫面（F6） ===== */
+
+export const TREE_TEXT = {
+  back: '← 返回地圖',
+  hug: '擁抱',
+  labels: {
+    height: '樹高',
+    girth: '樹圍',
+    people: '合抱',
+    distance: '距離',
+  },
+  height: (m) => `${m} m`,
+  girth: (cm) => `${cm} cm`,
+  people: (n) => `約 ${n} 人`,
+  distance: (m) => `約 ${m} m`,
+  hugCount: (n) => `已有 ${n} 人抱過`,
+
+  highTitle: '只可遠觀焉',
+  // 高級避雷的原因：依 trees.json 的 hazard_type
+  highReason: {
+    '乳汁': '汁液可能造成皮膚過敏。請不要觸摸，或拾取落下的花果~',
+    '落果': '小心落果或剝落的大型枝葉！請別在樹下停留~',
+  },
+  // 低級避雷提示：依 hazard_type
+  lowTip: {
+    '尖刺': '請注意樹身上的尖刺。建議用手掌輕貼或輕輕背靠樹幹，在樹下發個呆~',
+    '蟲蟻': '請先看看樹幹上有沒有螞蟻或椿象的蹤跡，歡迎不介意親近小昆蟲的朋友！',
+  },
+  protected: '這是一棵老爺爺輩的大樹，需要我們小心愛護~ 靠近時請輕柔碰觸，並注意別踩根部與攀爬；有圍欄時，請保持距離欣賞。',
+  unreachable: '若您沒有凝冰渡海的能力，這棵樹只能供遙望。',
+};
+
+// 只提醒樹種的提醒：依中文名
+const BIG_FRUIT = '果實又大又硬，逗留在此處之前先抬頭看一下。';
+const PETIOLE_SPINE = '年輕植株的葉柄可能有刺，靠近時請留意~';
+export const REMIND_TEXT = {
+  '芒果': '果皮和果梗可能引起過敏，請勿觸碰撿拾落果。',
+  '十字葉蒲瓜樹': BIG_FRUIT,
+  '掌葉蘋婆': BIG_FRUIT,
+  '第倫桃': BIG_FRUIT,
+  '大葉桃花心木': BIG_FRUIT,
+  '蒲葵': PETIOLE_SPINE,
+  '薩里巴斯蒲葵': PETIOLE_SPINE,
+  '柚子': '枝條可能有刺，觸摸前請看一下~',
+  '肯氏南洋杉': '枝條上的葉子又尖又硬，請小心~',
+  '叢立孔雀椰子': '果實可能會刺激皮膚，請勿觸碰落果。',
+};

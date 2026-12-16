@@ -20,7 +20,7 @@
   4. ~~F4 地圖~~（12/15 程式完成）
   5. 使用者用 assets/map-reference/map-reference-z18.png 試描估時間；12/17 止損檢查後決定是否換手繪疊圖
   6. ~~F5 推薦~~（12/16 程式完成，待手機測試）
-  7. 之後：F6 互動畫面（新對話；map.js 的 onTreeSelected 目前只 console.log；樹名等資訊放在 F6）
+  7. ~~F6 互動畫面~~（12/16 程式完成，待手機測試）；下一個：F7 擁抱（新對話；hug.js 的 startHug）
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」
   - 預覽頁可加「自動暫存（localStorage）」與「載入 zones.json」按鈕（使用者尚未決定）
@@ -105,7 +105,11 @@
   - 只提醒扣分：使用者決定維持 0.1（試算：一般模式前 3 名 0%；獨處＋臂展 190 時約 5% 位置仍會進前 3 名）
   - 臂展測試：使用者確認沒有問題
   - 手繪素材建議補進 SPEC 第 9 節（待使用者決定）：6 個地標圖、受保護老樹外圈疊圖；選做：推薦樹第 2 張晃動圖、換一棵／獨處小圖示
-- [ ] F6 互動畫面、F7 擁抱
+- [ ] F6 互動畫面（12/16 程式完成，待使用者手機測試）
+  - js/hug.js（S5，蓋在地圖上面，地圖不重建）、js/api.js（getHugStats 先回傳 null，Supabase 串接時改這裡）、文案在 content.js 的 TREE_TEXT、REMIND_TEXT
+  - 樹形佔位圖 assets/trees/tree-{broadleaf,banyan,conifer}-{thin,thick}.png、tree-palm.png（scripts/make-tree-placeholders.js，不覆蓋既有檔）；手繪圖用同檔名蓋掉即可，改 WebP 時改 hug.js 的 IMAGE_EXT
+  - 高級避雷、不推薦名單：沒有擁抱按鈕（SPEC F6 已更新）；擁抱按鈕接到 hug.js 的空函式 startHug
+- [ ] F7 擁抱
 - [ ] F8 調息、F9 結束、Supabase 串接
 - [ ] F2 說明、F3 臂展、F10 日記
 - [ ] F1 開場動畫

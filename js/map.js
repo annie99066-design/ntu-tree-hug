@@ -1,7 +1,8 @@
 // F4 地圖（S4）：樹點、區域、地標、定位、圖磚失敗提示
 import { MAP_TEXT, DATA_SOURCE, MAP_ATTRIBUTION } from './content.js';
 import { getFootprints, getArmSpan, setArmSpan, normalizeArmSpan } from './storage.js';
-import { recommendTree, nextTree, getRanking } from './recommend.js';
+import { recommendTree, nextTree, getRanking, distanceM } from './recommend.js';
+import { openTreeScreen } from './hug.js';
 import { CARTO_API_KEY } from './config.js';
 
 /* ===== 風格設定（之後換手繪風格時只改這一區） ===== */
@@ -245,6 +246,7 @@ function fillTexts() {
   $('tile-error-text').textContent = MAP_TEXT.tileError;
   $('tile-reload-btn').textContent = MAP_TEXT.tileReload;
   $('data-source').textContent = DATA_SOURCE;
+  $('tree-data-source').textContent = DATA_SOURCE;
   $('map-attribution').innerHTML = MAP_ATTRIBUTION;
 }
 
@@ -395,8 +397,8 @@ function logRanking(options) {
   })));
 }
 
-// 點樹：F6 進入互動畫面
+// 點樹：進入 S5 互動畫面（F6）；距離和地圖上一樣取到 10 m
 function onTreeSelected(tree) {
-  // TODO F6：切換到 S5 互動畫面
-  console.log('點選的樹：', tree.id, tree.name_zh);
+  const meters = userLatLng ? roundDistance(distanceM(userLatLng, tree)) : null;
+  openTreeScreen(tree, { distanceM: meters, armSpan: currentArmSpan() });
 }

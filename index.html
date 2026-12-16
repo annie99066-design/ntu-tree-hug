@@ -54,6 +54,25 @@
     </div>
   </section>
 
+  <!-- S5 互動畫面（蓋在地圖上面） -->
+  <section id="s5" class="screen tree-screen" hidden>
+    <div class="tree-stage">
+      <img id="tree-image" src="data:," alt="">
+      <button type="button" id="btn-back" class="btn-back"></button>
+      <button type="button" id="btn-hug" class="btn-hug"></button>
+    </div>
+    <div id="tree-info" class="tree-info">
+      <h2 id="tree-name-zh"></h2>
+      <p id="tree-name-en" class="tree-sub"></p>
+      <p id="tree-name-sci" class="tree-sub tree-sci"></p>
+      <div id="tree-notes" class="tree-notes"></div>
+      <dl id="tree-facts" class="tree-facts"></dl>
+      <p id="tree-hug-count" class="tree-sub"></p>
+      <ul id="tree-tags" class="tree-tags"></ul>
+      <p class="data-source" id="tree-data-source"></p>
+    </div>
+  </section>
+
 </div>
 <script type="module" src="js/main.js"></script>
 </body>
