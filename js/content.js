@@ -92,3 +92,20 @@ export const HUG_TEXT = {
   yes: '好呀，一起呼吸',
   no: '下次吧',
 };
+
+// S7 調息（F8）
+export const BREATH_TEXT = {
+  selectTitle: '想和樹一起呼吸多久？',
+  minutes: (n) => `${n} 分鐘`,
+  soundNote: '提醒聲需要關閉靜音模式才聽得到',
+  soundLabel: '時間到播放提醒聲',
+  comfortNote: '如果覺得不舒服，就恢復自然呼吸',
+  end: '結束',
+  endLabel: '提前結束呼吸練習',  // 給螢幕閱讀器
+  ready: '跟著圓圈呼吸',
+  phases: { inhale: '吸氣', hold: '屏氣', exhale: '吐氣' },
+  closeEyes: '可以閉上眼睛了',
+  done: '時間到了，慢慢睜開眼睛',
+  doneHint: '點一下畫面就可以離開',
+  ok: '好',
+};

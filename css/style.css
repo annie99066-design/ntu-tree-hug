@@ -512,3 +512,211 @@ button.active { background: #4f7a3d; }
 .hug-ask p { margin: 0 0 6px; font-size: 17px; line-height: 1.6; }
 .hug-ask button { padding: 12px; font-size: 15px; border-radius: var(--hug-ask-btn-radius); }
 #btn-breath-yes { background: var(--hug-ask-btn-bg); }
+
+/* ===== S7 調息（F8） ===== */
+.breath-screen {
+  /* 顏色先沿用 S6 色系，之後統一美編再調 */
+  --breath-bg: #ebf1e4;
+  --breath-text: #536a4d;
+  --breath-circle: #b9d3a8;
+  --breath-note-bg: #fff4d6;     /* 靜音模式提示的底色 */
+  --breath-note-color: #6b4f12;
+  --breath-btn-bg: #aeb894;
+  z-index: 2200; /* 蓋過 S6 */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--breath-bg);
+  color: var(--breath-text);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.breath-screen[hidden] { display: none; }
+
+/* 變暗遮罩：不擋點擊；時長由程式設定 */
+.breath-dim {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  transition-property: opacity;
+  transition-timing-function: linear;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 右上角「結束」：不顯眼，但在遮罩上面、一直點得到 */
+.breath-end {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: 8px;
+  z-index: 3;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--breath-text);
+  opacity: 0.6;
+  font-size: 14px;
+}
+.breath-end[hidden] { display: none; }
+
+/* 選時長 */
+.breath-select {
+  position: relative;
+  z-index: 2;
+  padding: 0 28px;
+  text-align: center;
+}
+.breath-select[hidden] { display: none; }
+.breath-sound-note {
+  margin: 0 0 28px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--breath-note-bg);
+  color: var(--breath-note-color);
+  font-size: 17px;
+  font-weight: bold;
+  line-height: 1.5;
+}
+.breath-select h2 { margin: 0 0 18px; font-size: 20px; }
+.breath-durations {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.breath-durations button {
+  padding: 14px;
+  font-size: 17px;
+  border-radius: 40px;
+  background: var(--breath-btn-bg);
+}
+.breath-sound-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 22px 0 10px;
+  font-size: 15px;
+}
+.breath-sound-toggle input { width: 20px; height: 20px; }
+.breath-comfort-note { margin: 0; font-size: 14px; opacity: 0.85; }
+
+/* 呼吸引導 */
+.breath-guide {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.breath-guide[hidden] { display: none; }
+.breath-label {
+  min-height: 1.5em;
+  margin: 0 0 18px;
+  font-size: 24px;
+  transition: opacity 2s;
+}
+/* 圓圈與光暈：縮放（--breath-scale）與變化時間（--breath-dur）由 breath.js 設在這一層，兩者同步 */
+.breath-circle-wrap {
+  --breath-scale: 0.55;
+  --breath-dur: 0s;
+  /* 光暈（淡綠霧狀）：大小相對圓圈；亮度依步驟變化 */
+  --breath-halo: #b9d3a8;
+  --breath-halo-size: 1.5;     /* 光暈直徑＝圓圈 × 這個倍數 */
+  --breath-halo-blur: 22px;
+  --breath-halo-solid: 62%;    /* 光暈中心實色的範圍（圓圈邊緣約在 67%），越大邊界越看不出來 */
+  --breath-edge-blur: 18px;    /* 圓圈本身邊緣的柔化 */
+  --breath-halo-low: 0.55;     /* 準備、吐氣後、閉眼期間 */
+  --breath-halo-high: 0.85;    /* 吸氣後 */
+  --breath-halo-hold: 1;       /* 屏氣時最亮 */
+  position: relative;
+  width: 66%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.breath-halo,
+.breath-circle {
+  transform: scale(var(--breath-scale));
+  transition-duration: var(--breath-dur);
+  transition-timing-function: ease-in-out;
+}
+.breath-halo {
+  position: absolute;
+  width: calc(100% * var(--breath-halo-size));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* closest-side：百分比以光暈半徑計算 */
+  background: radial-gradient(circle closest-side, var(--breath-halo) var(--breath-halo-solid), transparent 100%);
+  filter: blur(var(--breath-halo-blur));
+  opacity: var(--breath-halo-low);
+  transition-property: transform, opacity;
+  pointer-events: none;
+}
+.breath-circle-wrap[data-step="inhale"] .breath-halo { opacity: var(--breath-halo-high); }
+.breath-circle-wrap[data-step="hold"] .breath-halo { opacity: var(--breath-halo-hold); }
+.breath-circle {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--breath-circle);
+  box-shadow: 0 0 var(--breath-edge-blur) calc(var(--breath-edge-blur) / 3) var(--breath-circle); /* 邊緣柔化，和光暈融在一起 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition-property: transform;
+}
+.breath-count {
+  font-size: 40px;
+  color: #fff;
+  transition: opacity 2s;
+}
+.breath-dots {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+  transition: opacity 2s;
+}
+.breath-dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--breath-circle);
+}
+.breath-dots span.on { background: var(--breath-circle); }
+.breath-close-eyes {
+  margin: 26px 0 0;
+  font-size: 20px;
+  opacity: 0;
+  transition: opacity 3s;
+}
+.breath-close-eyes.show { opacity: 1; }
+/* 引導結束：數字、步驟、圓點淡出 */
+.breath-guide.resting .breath-label,
+.breath-guide.resting .breath-count,
+.breath-guide.resting .breath-dots { opacity: 0; }
+
+/* 時間到 */
+.breath-done {
+  position: relative;
+  z-index: 2;
+  padding: 0 28px;
+  text-align: center;
+  animation: breath-fade-in 3s ease both;
+}
+.breath-done[hidden] { display: none; }
+.breath-done p { margin: 0 0 10px; font-size: 20px; }
+.breath-done .breath-done-hint { font-size: 14px; opacity: 0.8; margin-bottom: 24px; }
+.breath-done button {
+  min-width: 140px;
+  padding: 12px;
+  font-size: 16px;
+  border-radius: 40px;
+  background: var(--breath-btn-bg);
+}
+@keyframes breath-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

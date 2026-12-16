@@ -1,6 +1,7 @@
 // S5 互動畫面（F6）；S6 擁抱（F7）
 import { TREE_TEXT, REMIND_TEXT, HUG_TEXT, DATA_SOURCE } from './content.js';
 import { getHugStats } from './api.js';
+import { openBreath } from './breath.js';
 
 /* ===== S6 擁抱動畫速度（每秒幾格，可微調）===== */
 const HUG_SPEED = {
@@ -319,18 +320,24 @@ function answerBreath(choice) {
   hugTree = null;
   if (isDev) console.log('S6：選擇', choice);
 
-  // TODO F8／F9：之後改成進入 S7 或 S8；目前暫時關掉 S6、S5 回到地圖
   $('s6').hidden = true;
   $('s5').hidden = true;
+  // 調息：S7 沿用這一筆瀏覽紀錄，離開時由 breath.js 退回地圖
+  if (choice === 'breath') {
+    startBreath(tree);
+    return;
+  }
+
+  // TODO F9：之後改成進入 S8；目前暫時回到地圖
   const depth = { hug: 2, tree: 1 }[history.state?.screen] ?? 0;
   if (depth) history.go(-depth);
-
-  if (choice === 'breath') startBreath(tree);
-  else finishHug(tree);
+  finishHug(tree);
 }
 
-// F8：調息（尚未實作）
-function startBreath(tree) {}
+// F8：調息；結束後（含中途結束）交給 finishHug
+function startBreath(tree) {
+  openBreath(tree, finishHug);
+}
 
 // F9：結束與記錄（尚未實作）；只有完成擁抱的樹才會傳到這裡
 function finishHug(tree) {}

@@ -106,6 +106,37 @@
     </div>
   </section>
 
+  <!-- S7 調息（蓋在 S6 上面）；引導與變暗期間只有「結束」按鈕與返回手勢有反應 -->
+  <section id="s7" class="screen breath-screen" hidden>
+    <div id="breath-dim" class="breath-dim"></div>
+    <button type="button" id="btn-breath-end" class="breath-end"></button>
+    <div id="breath-select" class="breath-select">
+      <p id="breath-sound-note" class="breath-sound-note"></p>
+      <h2 id="breath-select-title"></h2>
+      <div id="breath-durations" class="breath-durations"></div>
+      <label class="breath-sound-toggle">
+        <input type="checkbox" id="breath-sound">
+        <span id="breath-sound-label"></span>
+      </label>
+      <p id="breath-comfort-note" class="breath-comfort-note"></p>
+    </div>
+    <div id="breath-guide" class="breath-guide" hidden>
+      <p id="breath-phase-label" class="breath-label"></p>
+      <!-- 圓圈與光暈共用縮放（breath.js 設在這一層） -->
+      <div id="breath-orb" class="breath-circle-wrap">
+        <div class="breath-halo"></div>
+        <div id="breath-circle" class="breath-circle"><span id="breath-count" class="breath-count"></span></div>
+      </div>
+      <div id="breath-dots" class="breath-dots"></div>
+      <p id="breath-close-eyes" class="breath-close-eyes"></p>
+    </div>
+    <div id="breath-done" class="breath-done" hidden>
+      <p id="breath-done-text"></p>
+      <p id="breath-done-hint" class="breath-done-hint"></p>
+      <button type="button" id="btn-breath-ok"></button>
+    </div>
+  </section>
+
 </div>
 <script type="module" src="js/main.js"></script>
 </body>

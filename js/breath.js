@@ -1,0 +1,342 @@
+// S7 調息（F8）：選時長 → 呼吸引導 → 閉眼、變暗 → 時間到放白噪音 → 交給 F9
+import { BREATH_TEXT } from './content.js';
+import { getSoundOn, setSoundOn } from './storage.js';
+
+// ===== 可調整的數值 =====
+const BREATH_DURATIONS = [1, 3, 5]; // 可選時長（分鐘）
+const BREATH_PATTERN = [            // 1 個循環（秒）
+  { key: 'inhale', seconds: 4 },
+  { key: 'hold', seconds: 7 },
+  { key: 'exhale', seconds: 8 },
+];
+const BREATH_CYCLES = 3;            // 循環次數
+const READY_SECONDS = 3;            // 開始前「跟著圓圈呼吸」的準備時間（算在總時長裡）
+const CLOSE_EYES_MIN_SECONDS = 20;  // 引導結束後剩下的時間少於這個，就直接時間到
+const DIM_MAX = 0.85;               // 閉眼期間畫面最暗（0～1，1＝全黑）
+const CIRCLE_SCALE = { small: 0.55, large: 1 }; // 呼吸圓圈縮放：吐氣後／吸氣後
+const NOISE = {
+  volume: 0.25,          // 最大音量（0～1）
+  fadeInSeconds: 15,     // 漸強時間；畫面也在這段時間慢慢變亮
+  fadeOutSeconds: 1,     // 點畫面後淡出時間
+  autoStopSeconds: 120,  // 沒人按時，幾秒後自動停止
+  lowpassHz: 900,        // 濾掉高頻，聽起來像風聲
+};
+const VIBRATE_PATTERN = [300, 150, 300]; // Android 時間到震動（iPhone 不支援，會略過）
+const TICK_MS = 200;
+
+const params = new URLSearchParams(location.search);
+const isDev = params.has('dev');
+// 開發用：?dev&breath=10 把總時長改成 10 秒（不受引導長度限制），方便測時間到
+const devSeconds = isDev ? Number(params.get('breath')) || 0 : 0;
+const $ = (id) => document.getElementById(id);
+
+const GUIDE_SECONDS = READY_SECONDS
+  + BREATH_CYCLES * BREATH_PATTERN.reduce((sum, step) => sum + step.seconds, 0);
+
+// phase：null＝不在 S7、'select'＝選時長、'guide'＝呼吸引導、'rest'＝閉眼變暗、'done'＝時間到
+let phase = null;
+let breathTree = null;
+let onBreathDone = null;
+let startAt = 0;
+let endAt = 0;
+let tickTimer = null;
+let lastStepId = '';
+let wakeLock = null;
+
+// ===== 螢幕常亮（寫法同 hug.js；不支援時不報錯）=====
+async function requestWakeLock() {
+  try {
+    const lock = await navigator.wakeLock?.request('screen');
+    if (!lock) return;
+    if (!phase) lock.release().catch(() => {});
+    else {
+      wakeLock?.release().catch(() => {});
+      wakeLock = lock;
+    }
+  } catch {
+    // 省電模式、不支援等情況，靜靜略過
+  }
+}
+
+function releaseWakeLock() {
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+}
+
+// ===== 提醒聲：程式產生的柔和白噪音 =====
+let audioCtx = null;
+let noise = null; // { source, gain }
+let noiseStopTimer = null;
+
+// 必須在使用者點擊時呼叫：iPhone 只允許在點擊時開始播放聲音
+function unlockAudio() {
+  try {
+    // Safari 16.4 以上：改成播放模式，靜音模式下通常也能出聲（不支援就略過）
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audioCtx ??= new Ctx();
+    audioCtx.resume?.().catch(() => {});
+    // 先播一段極短的無聲聲音，之後時間到才能自動出聲
+    const silent = audioCtx.createBufferSource();
+    silent.buffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+    silent.connect(audioCtx.destination);
+    silent.start();
+  } catch (err) {
+    if (isDev) console.warn('S7：音訊準備失敗', err);
+  }
+}
+
+// 棕色雜訊：白噪音累加後變得低沉柔和；首尾接起來，循環播放時不會有喀聲
+function makeNoiseBuffer(ctx) {
+  const length = ctx.sampleRate * 4;
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < length; i++) {
+    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    data[i] = last * 3.5;
+  }
+  const drift = data[length - 1] - data[0];
+  for (let i = 0; i < length; i++) data[i] -= drift * (i / length);
+  return buffer;
+}
+
+function playNoise() {
+  if (!audioCtx || noise) return;
+  try {
+    audioCtx.resume?.().catch(() => {});
+    const source = audioCtx.createBufferSource();
+    source.buffer = makeNoiseBuffer(audioCtx);
+    source.loop = true;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = NOISE.lowpassHz;
+    const gain = audioCtx.createGain();
+    const now = audioCtx.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(NOISE.volume, now + NOISE.fadeInSeconds);
+    source.connect(filter).connect(gain).connect(audioCtx.destination);
+    source.start();
+    noise = { source, gain };
+    noiseStopTimer = setTimeout(stopNoise, NOISE.autoStopSeconds * 1000);
+  } catch (err) {
+    if (isDev) console.warn('S7：提醒聲播放失敗', err);
+  }
+}
+
+function stopNoise() {
+  clearTimeout(noiseStopTimer);
+  noiseStopTimer = null;
+  if (!noise || !audioCtx) return;
+  const { source, gain } = noise;
+  noise = null;
+  try {
+    const now = audioCtx.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + NOISE.fadeOutSeconds);
+    source.stop(now + NOISE.fadeOutSeconds + 0.05);
+  } catch {
+    // 已經停掉就略過
+  }
+}
+
+// 離開 S7 後把音訊模式改回預設，不影響其他聲音
+function resetAudioSession() {
+  setTimeout(() => {
+    if (!phase && navigator.audioSession) navigator.audioSession.type = 'auto';
+  }, (NOISE.fadeOutSeconds + 0.2) * 1000);
+}
+
+// ===== 呼吸引導 =====
+// 依開始後經過的秒數，算出現在在哪一步；超過引導時間回傳 null
+function guideStepAt(t) {
+  if (t < READY_SECONDS) return { key: 'ready', cycle: -1, remain: READY_SECONDS - t };
+  let rest = t - READY_SECONDS;
+  for (let cycle = 0; cycle < BREATH_CYCLES; cycle++) {
+    for (const step of BREATH_PATTERN) {
+      if (rest < step.seconds) return { key: step.key, cycle, remain: step.seconds - rest };
+      rest -= step.seconds;
+    }
+  }
+  return null;
+}
+
+// 圓圈與光暈一起變化：size＝'small'／'large'；seconds＝變化時間；stepKey 決定光暈亮度（CSS 的 data-step）
+function setOrb(size, seconds, stepKey) {
+  const orb = $('breath-orb');
+  orb.style.setProperty('--breath-dur', `${seconds}s`);
+  orb.style.setProperty('--breath-scale', String(CIRCLE_SCALE[size]));
+  orb.dataset.step = stepKey;
+}
+
+function showStep(step) {
+  $('breath-count').textContent = String(Math.ceil(step.remain));
+  const id = `${step.cycle}-${step.key}`;
+  if (id === lastStepId) return;
+  lastStepId = id;
+
+  $('breath-phase-label').textContent = step.key === 'ready' ? BREATH_TEXT.ready : BREATH_TEXT.phases[step.key];
+  // 圓圈與光暈用這一步剩下的時間變化（切回網頁時也會接得上）
+  const large = step.key === 'inhale' || step.key === 'hold';
+  setOrb(large ? 'large' : 'small', step.remain, step.key);
+  [...$('breath-dots').children].forEach((dot, i) => dot.classList.toggle('on', i <= step.cycle));
+}
+
+// 引導結束：浮現「可以閉上眼睛了」，畫面在剩下的時間裡慢慢變暗
+function enterRest(now) {
+  phase = 'rest';
+  setOrb('small', 3, 'rest');
+  $('breath-guide').classList.add('resting');
+  $('breath-close-eyes').classList.add('show');
+  const dim = $('breath-dim');
+  dim.style.transitionDuration = `${(endAt - now) / 1000}s`;
+  dim.style.opacity = String(DIM_MAX);
+  if (isDev) console.log('S7：引導結束，開始變暗');
+}
+
+function tick() {
+  if (phase !== 'guide' && phase !== 'rest') return;
+  const now = Date.now();
+  if (now >= endAt) {
+    timeUp();
+    return;
+  }
+  const step = guideStepAt((now - startAt) / 1000);
+  if (step) showStep(step);
+  else if (phase === 'guide') enterRest(now);
+}
+
+// 時間到：畫面慢慢變亮、播放白噪音並漸強；之後點畫面任何地方離開
+function timeUp() {
+  phase = 'done';
+  clearInterval(tickTimer);
+  tickTimer = null;
+  $('btn-breath-end').hidden = true;
+  $('breath-guide').hidden = true;
+  $('breath-done').hidden = false;
+  const dim = $('breath-dim');
+  dim.style.transitionDuration = `${NOISE.fadeInSeconds}s`;
+  dim.style.opacity = '0';
+  if (getSoundOn()) {
+    playNoise();
+    navigator.vibrate?.(VIBRATE_PATTERN);
+  }
+  if (isDev) console.log('S7：時間到，提醒聲', getSoundOn() ? '開' : '關');
+}
+
+// 點時長按鈕＝開始（這一下也用來準備音訊）
+function beginGuide(minutes) {
+  if (phase !== 'select') return;
+  if (getSoundOn()) unlockAudio();
+  phase = 'guide';
+
+  // 時長短於或接近引導時間：引導結束後直接時間到
+  let total = Math.max(minutes * 60, GUIDE_SECONDS);
+  if (total - GUIDE_SECONDS < CLOSE_EYES_MIN_SECONDS) total = GUIDE_SECONDS;
+  if (devSeconds > 0) total = devSeconds;
+  startAt = Date.now();
+  endAt = startAt + total * 1000;
+  lastStepId = '';
+
+  // 圓圈與光暈先回到小的大小，不播動畫
+  setOrb('small', 0, 'ready');
+  $('breath-select').hidden = true;
+  $('breath-guide').hidden = false;
+  void $('breath-orb').offsetWidth;
+
+  tick();
+  tickTimer = setInterval(tick, TICK_MS);
+  if (isDev) console.log('S7：開始調息', minutes, '分鐘，總秒數', total);
+}
+
+// 回到初始畫面（選時長）
+function resetScreen() {
+  $('breath-select').hidden = false;
+  $('breath-guide').hidden = true;
+  $('breath-guide').classList.remove('resting');
+  $('breath-close-eyes').classList.remove('show');
+  $('breath-done').hidden = true;
+  $('btn-breath-end').hidden = false;
+  const dim = $('breath-dim');
+  dim.style.transitionDuration = '0s';
+  dim.style.opacity = '0';
+  $('breath-sound').checked = getSoundOn();
+}
+
+// 從 S6 進入；onDone(tree) 在離開時呼叫（F9 的 finishHug）
+export function openBreath(tree, onDone) {
+  if (phase) return;
+  breathTree = tree;
+  onBreathDone = onDone;
+  phase = 'select';
+  resetScreen();
+  $('s7').hidden = false;
+  // S6 那一筆瀏覽紀錄改成 S7：返回手勢＝提前結束
+  history.replaceState({ screen: 'breath' }, '');
+  requestWakeLock();
+  if (isDev) console.log('S7：選時長', tree?.id, tree?.name_zh);
+}
+
+// 離開 S7：時間到後點畫面、按「結束」、返回手勢都走這裡；擁抱已完成，一律交給 F9
+function closeBreath(reason) {
+  if (!phase) return;
+  const tree = breathTree;
+  const done = onBreathDone;
+  phase = null;
+  breathTree = null;
+  onBreathDone = null;
+  clearInterval(tickTimer);
+  tickTimer = null;
+  stopNoise();
+  resetAudioSession();
+  releaseWakeLock();
+  $('s7').hidden = true;
+  // 退回地圖那一筆（按鈕離開時在 S7 那筆，返回手勢時已在 S5 那筆）
+  const depth = { breath: 2, tree: 1 }[history.state?.screen] ?? 0;
+  if (depth) history.go(-depth);
+  if (isDev) console.log('S7：離開', reason);
+  done?.(tree);
+}
+
+// ===== 初始化文案與事件 =====
+$('breath-sound-note').textContent = BREATH_TEXT.soundNote;
+$('breath-select-title').textContent = BREATH_TEXT.selectTitle;
+$('breath-sound-label').textContent = BREATH_TEXT.soundLabel;
+$('breath-comfort-note').textContent = BREATH_TEXT.comfortNote;
+$('btn-breath-end').textContent = BREATH_TEXT.end;
+$('btn-breath-end').setAttribute('aria-label', BREATH_TEXT.endLabel);
+$('breath-close-eyes').textContent = BREATH_TEXT.closeEyes;
+$('breath-done-text').textContent = BREATH_TEXT.done;
+$('breath-done-hint').textContent = BREATH_TEXT.doneHint;
+$('btn-breath-ok').textContent = BREATH_TEXT.ok;
+
+BREATH_DURATIONS.forEach((minutes) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = BREATH_TEXT.minutes(minutes);
+  btn.addEventListener('click', () => beginGuide(minutes));
+  $('breath-durations').append(btn);
+});
+for (let i = 0; i < BREATH_CYCLES; i++) $('breath-dots').append(document.createElement('span'));
+
+$('breath-sound').addEventListener('change', (e) => setSoundOn(e.target.checked));
+$('btn-breath-end').addEventListener('click', () => closeBreath('end'));
+// 只有時間到之後，點畫面任何地方（含「好」）才離開；引導與變暗期間點畫面沒有反應
+$('s7').addEventListener('click', () => {
+  if (phase === 'done') closeBreath('done');
+});
+
+window.addEventListener('popstate', () => {
+  if (!phase || history.state?.screen === 'breath') return;
+  closeBreath('back');
+});
+
+// 切到別的 App 再回來：重新申請常亮、恢復音訊，並依結束時刻補上進度
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !phase) return;
+  requestWakeLock();
+  audioCtx?.resume?.().catch(() => {});
+  tick();
+});

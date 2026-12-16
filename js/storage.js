@@ -3,7 +3,17 @@
 const KEYS = {
   footprints: 'hug_footprints', // 抱過的樹 id 清單
   armSpan: 'hug_armspan',        // 臂展（cm）
+  sound: 'hug_sound',            // 提醒聲開關：'0'＝關，其他＝開
 };
+
+// 提醒聲開關：預設開（F8 選時長畫面、之後選單共用）
+export function getSoundOn() {
+  return localStorage.getItem(KEYS.sound) !== '0';
+}
+
+export function setSoundOn(on) {
+  localStorage.setItem(KEYS.sound, on ? '1' : '0');
+}
 
 // 臂展範圍與預設值（SPEC F3）
 export const ARM_SPAN = { min: 130, max: 200, default: 160 };
