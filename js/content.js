@@ -149,6 +149,7 @@ export const MENU_TEXT = {
   about: '關於與資料來源',
   diaryTitle: '抱樹日記',
   diaryNote: '將日記存在本瀏覽器，無痕模式則不會保留。',
+  treeNotFound: '這棵樹被妖精搬走了',
   diaryEmpty: '還沒有紀錄。走到一棵樹旁邊，抱一抱吧。',
   aboutTitle: '關於與資料來源',
   aboutLines: [

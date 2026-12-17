@@ -50,6 +50,7 @@ const MAP_LIMITS = {
   maxZoom: 19,
   initZoom: 17,
 };
+const FOCUS_ZOOM = 18;           // 從日記跳到某棵樹時至少放大到這一級（不超過 maxZoom）
 const TOO_FAR_M = 1000;          // GPS 離最近的樹超過此距離，提示改用地標或點地圖
 const GPS_TIMEOUT_MS = 10000;
 const TILE_ERROR_LIMIT = 4;      // 累積幾張圖磚失敗才顯示提示
@@ -204,7 +205,8 @@ export function markFootprint(id) {
 }
 
 // 醒目顯示推薦的樹，正下方顯示距離（畫面上只醒目顯示這一棵；樹名留到 F6）
-export function highlightRecommended(tree, distanceM) {
+// distanceM 為 null 時不顯示距離；options.zoom 為 true 時放大到 FOCUS_ZOOM（日記跳轉用），否則只平移
+export function highlightRecommended(tree, distanceM, options = {}) {
   const prevId = recommendedId;
   recommendedId = tree ? tree.id : null;
   if (prevId) refreshTreeStyle(prevId);
@@ -215,8 +217,31 @@ export function highlightRecommended(tree, distanceM) {
   }
   refreshTreeStyle(tree.id);
   markerById.get(tree.id)?.bringToFront();
-  map.panTo([tree.lat, tree.lng]);
-  showDistance(tree, distanceM);
+  if (options.zoom) {
+    map.setView([tree.lat, tree.lng], Math.min(MAP_LIMITS.maxZoom, Math.max(map.getZoom(), FOCUS_ZOOM)));
+  } else {
+    map.panTo([tree.lat, tree.lng]);
+  }
+  if (distanceM == null) {
+    distanceMarker?.remove();
+    distanceMarker = null;
+  } else {
+    showDistance(tree, distanceM);
+  }
+}
+
+// 用 treeId 找得到這棵樹嗎（日記跳轉前先確認）
+export function hasTree(id) {
+  return trees.some((t) => t.id === id);
+}
+
+// 地圖移到這棵樹並放大，顯示推薦圖標；有目前位置才顯示距離（F10 日記點一筆時呼叫）
+export function focusTree(id) {
+  const tree = trees.find((t) => t.id === id);
+  if (!tree) return false;
+  const dist = userLatLng ? distanceM(userLatLng, tree) : null;
+  highlightRecommended(tree, dist, { zoom: true });
+  return true;
 }
 
 function showDistance(tree, distanceM) {

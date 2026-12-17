@@ -1,8 +1,9 @@
 // 選單、S9 抱樹日記、關於（F10）
 // 瀏覽紀錄：選單 {screen:'menu'}、日記 {screen:'diary'}、關於 {screen:'about'}；返回手勢逐層關閉
-import { MENU_TEXT, SHARE_TEXT } from './content.js';
+import { MENU_TEXT, SHARE_TEXT, tagLabel } from './content.js';
 import { createSharePanel } from './card.js';
 import { getDiary, getSoundOn, setSoundOn } from './storage.js';
+import { hasTree, focusTree } from './map.js';
 
 const $ = (id) => document.getElementById(id);
 const MENU_SCREENS = ['menu', 'diary', 'about', 'share'];
@@ -19,9 +20,40 @@ function syncScreens() {
   $('share').hidden = screen !== 'share';
   $('about').hidden = screen !== 'about';
   if (screen === 'menu') updateSoundLabel();
+  // 已退回地圖（選單、日記都關了）：移到要看的那棵樹
+  if (pendingFocusId !== null && !MENU_SCREENS.includes(screen)) {
+    const id = pendingFocusId;
+    pendingFocusId = null;
+    focusTree(id);
+  }
 }
 
+// 日記頁頂端的短暫提示
+function showDiaryMsg(text) {
+  const el = $('diary-msg');
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => { el.hidden = true; }, 2500);
+}
+
+// 點一筆日記的文字：關閉日記與選單，地圖移到那棵樹
+function jumpToTree(entry) {
+  if (pendingFocusId !== null || history.state?.screen !== 'diary') return; // 已在跳轉中，避免連點多退頁
+  if (!hasTree(entry.treeId)) {
+    showDiaryMsg(MENU_TEXT.treeNotFound);
+    return;
+  }
+  pendingFocusId = entry.treeId;
+  history.go(-2); // 日記 → 選單 → 地圖
+}
+
+// 從日記跳到地圖：history.go(-2) 退回地圖那一筆，popstate 到了再移動地圖
+let pendingFocusId = null;
+let msgTimer = null;
+
 function openScreen(name) {
+  pendingFocusId = null;
   history.pushState({ screen: name }, '');
   if (name === 'diary') renderDiary();
   syncScreens();
@@ -71,21 +103,42 @@ function renderDiary() {
     items.forEach((entry) => {
       const item = document.createElement('div');
       item.className = 'diary-item';
+      // 文字區可點（跳到地圖）；「分享」按鈕在它外面，不會觸發跳轉
+      const body = document.createElement('div');
+      body.className = 'diary-body';
+      body.setAttribute('role', 'button');
+      body.tabIndex = 0;
+      body.addEventListener('click', () => jumpToTree(entry));
+      body.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jumpToTree(entry); }
+      });
+      item.append(body);
       const name = document.createElement('span');
       name.className = 'diary-tree';
       name.textContent = entry.name ?? '';
-      item.append(name);
+      body.append(name);
       if (entry.zone) {
         const zone = document.createElement('span');
         zone.className = 'diary-zone';
         zone.textContent = entry.zone;
-        item.append(zone);
+        body.append(zone);
+      }
+      // 勾選過的 tags（顯示時加 #）；舊紀錄沒有 tags 就不顯示
+      if (Array.isArray(entry.tags) && entry.tags.length) {
+        const tags = document.createElement('div');
+        tags.className = 'diary-tags';
+        entry.tags.forEach((tag) => {
+          const chip = document.createElement('span');
+          chip.textContent = tagLabel(tag);
+          tags.append(chip);
+        });
+        body.append(tags);
       }
       if (entry.note) {
         const phrase = document.createElement('p');
         phrase.className = 'diary-phrase';
         phrase.textContent = entry.note; // 用 textContent，不當 HTML
-        item.append(phrase);
+        body.append(phrase);
       }
       const share = document.createElement('button');
       share.type = 'button';

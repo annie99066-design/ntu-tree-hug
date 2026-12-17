@@ -910,3 +910,23 @@ button.active { background: #4f7a3d; }
   background: #ebf1e4;
   color: var(--menu-text);
 }
+
+/* ===== F10 補充：日記 tags、點一筆跳到地圖 ===== */
+.diary-body { cursor: pointer; padding-right: 64px; /* 讓出右上角「分享」 */ }
+.diary-body:active { opacity: 0.7; }
+.diary-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.diary-tags span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #ebf1e4;
+}
+.diary-msg {
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  text-align: center;
+  background: #fff;
+}
+.diary-msg[hidden] { display: none; }
