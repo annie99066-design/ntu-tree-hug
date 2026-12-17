@@ -776,7 +776,7 @@ button.active { background: #4f7a3d; }
   color: var(--end-text);
   overflow-y: auto;
 }
-.end-screen[hidden] { display: none; }
+.end-screen[hidden], .end-content[hidden] { display: none; }
 .end-content {
   min-height: 100%;
   padding: 32px 24px;
