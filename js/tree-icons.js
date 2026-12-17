@@ -16,6 +16,9 @@ const TREE_OPACITY = 0.75;
 // 縮放 16 的圓點：直徑與分類顏色
 const DOT_DIAMETER = 6;
 const DOT_COLORS = { normal: '#B4DEB1', low: '#F0D9A3', high: '#9fb1c1' };
+// 縮放 16 的足跡：只畫愛心（從 tree-footprint.png 裁出愛心那一塊），寬度接近其他圓點
+const HEART_DOT_WIDTH = 10;
+const HEART_CROP = { x: 240, y: 24, w: 176, h: 158 }; // 愛心在 512×512 原圖中的範圍（px）
 
 // 某分類的圓點樣式（圖片沒載到時也用這個）
 export function dotStyle(category) {
@@ -80,17 +83,43 @@ function sprite(key, size) {
   return canvas;
 }
 
+// 縮放 16 的小愛心（只縮一次）
+let heartDot = null;
+function heartDotSprite() {
+  const ratio = window.devicePixelRatio || 1;
+  if (!heartDot || heartDot.ratio !== ratio) {
+    const w = HEART_DOT_WIDTH;
+    const h = Math.round(w * HEART_CROP.h / HEART_CROP.w);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    const c = HEART_CROP;
+    ctx.drawImage(images.heart, c.x, c.y, c.w, c.h, 0, 0, canvas.width, canvas.height);
+    heartDot = { canvas, w, h, ratio };
+  }
+  return heartDot;
+}
+
 /* ===== 樹點圖層 ===== */
 // options.look = { icon: 'normal'|'low'|'high'|'recommend', beard: boolean, heart: boolean }
-// 縮放 16 或圖片沒載到時，照一般 circleMarker 畫圓點（足跡為黃色圓點）
+// 縮放 16 或圖片沒載到時，照一般 circleMarker 畫圓點；縮放 16 的足跡只畫小愛心（愛心圖沒載到時為黃色圓點）
 export const TreeMarker = L.CircleMarker.extend({
   // 圖示在畫布上的左上角與邊長；畫圓點時回傳 null
+  // heartOnly：縮放 16 的足跡，只畫小愛心（中心對準樹的位置）
   _iconRect() {
-    const icon = ICONS[this.options.look.icon];
-    if (!icon || !images[this.options.look.icon]) return null;
-    const size = iconSize(this._map.getZoom(), icon.size);
-    if (!size) return null; // 這個縮放層級畫圓點
-    return { x: this._point.x - size * icon.anchor[0], y: this._point.y - size * icon.anchor[1], size };
+    const { look } = this.options;
+    const icon = ICONS[look.icon];
+    const size = icon && iconSize(this._map.getZoom(), icon.size);
+    if (!size) {
+      // 這個縮放層級畫圓點；足跡改畫小愛心（愛心圖沒載到就照舊畫圓點）
+      if (!look.heart || !images.heart) return null;
+      const { w, h } = heartDotSprite();
+      return { x: this._point.x - w / 2, y: this._point.y - h / 2, w, h, heartOnly: true };
+    }
+    if (!images[look.icon]) return null;
+    return { x: this._point.x - size * icon.anchor[0], y: this._point.y - size * icon.anchor[1], w: size, h: size, size };
   },
 
   // Leaflet 用這個範圍決定要重畫哪一塊
@@ -100,7 +129,7 @@ export const TreeMarker = L.CircleMarker.extend({
       L.CircleMarker.prototype._updateBounds.call(this);
       return;
     }
-    this._pxBounds = L.bounds([r.x, r.y], [r.x + r.size, r.y + r.size]);
+    this._pxBounds = L.bounds([r.x, r.y], [r.x + r.w, r.y + r.h]);
   },
 
   _updatePath() {
@@ -112,6 +141,11 @@ export const TreeMarker = L.CircleMarker.extend({
     if (!this._renderer._drawing || this._empty()) return;
     const { icon, beard, heart } = this.options.look;
     const ctx = this._renderer._ctx;
+    if (r.heartOnly) {
+      ctx.globalAlpha = 1; // Leaflet 畫圓點後不會把不透明度設回來
+      ctx.drawImage(heartDotSprite().canvas, r.x, r.y, r.w, r.h);
+      return;
+    }
     const draw = (key) => {
       ctx.globalAlpha = ICONS[key].opacity;
       ctx.drawImage(sprite(key, r.size), r.x, r.y, r.size, r.size);
@@ -128,6 +162,9 @@ export const TreeMarker = L.CircleMarker.extend({
     const r = this._iconRect();
     if (!r) return L.CircleMarker.prototype._containsPoint.call(this, p);
     const t = this._clickTolerance();
+    if (r.heartOnly) {
+      return p.x >= r.x - t && p.x <= r.x + r.w + t && p.y >= r.y - t && p.y <= r.y + r.h + t;
+    }
     return p.x >= r.x + r.size * HIT_BOX.left - t && p.x <= r.x + r.size * HIT_BOX.right + t
       && p.y >= r.y + r.size * HIT_BOX.top - t && p.y <= r.y + r.size * HIT_BOX.bottom + t;
   },
