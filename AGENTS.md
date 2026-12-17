@@ -15,7 +15,7 @@
 ## 資料夾
 - index.html
 - css/style.css
-- js/main.js（畫面切換）、map.js、recommend.js、hug.js、breath.js、storage.js、api.js
+- js/main.js（畫面切換）、map.js、recommend.js、hug.js、breath.js、end.js（S8 結束）、storage.js、api.js
 - js/content.js：所有文案、提示語、tag 集中在這裡
 - data/trees.json：網頁唯一讀取的資料
 - data/raw/：原始資料，不提交、網頁不讀取

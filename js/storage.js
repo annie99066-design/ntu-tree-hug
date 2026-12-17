@@ -4,6 +4,8 @@ const KEYS = {
   footprints: 'hug_footprints', // 抱過的樹 id 清單
   armSpan: 'hug_armspan',        // 臂展（cm）
   sound: 'hug_sound',            // 提醒聲開關：'0'＝關，其他＝開
+  diary: 'hug_diary',            // 抱樹日記
+  pending: 'hug_pending',        // 尚未送到 Supabase 的擁抱紀錄
 };
 
 // 提醒聲開關：預設開（F8 選時長畫面、之後選單共用）
@@ -47,4 +49,62 @@ export function getFootprints() {
   }
 }
 
-// TODO F9：新增足跡 addFootprint(treeId)
+// 新增足跡（F9）；已經在清單裡就不重複加
+export function addFootprint(treeId) {
+  const list = getFootprints();
+  if (!list.includes(treeId)) {
+    list.push(treeId);
+    localStorage.setItem(KEYS.footprints, JSON.stringify(list));
+  }
+}
+
+// 讀取 JSON 陣列；資料壞掉時回傳空陣列
+function readList(key) {
+  try {
+    const list = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+/* ===== 抱樹日記（F9 寫入、F10 讀取）；只存在這台裝置 ===== */
+// 一筆：{ date: 'YYYY-MM-DD'（本地日期）, treeId, name, zone, note }
+export function getDiary() {
+  return readList(KEYS.diary);
+}
+
+export function addDiary(entry) {
+  const list = getDiary();
+  list.push(entry);
+  localStorage.setItem(KEYS.diary, JSON.stringify(list));
+}
+
+/* ===== 尚未送到 Supabase 的擁抱紀錄（SPEC 第 8 節）===== */
+// 一筆：{ key, tree_id, tags, created_at }；key 只在本機用來辨認
+export function getPending() {
+  return readList(KEYS.pending);
+}
+
+function savePending(list) {
+  localStorage.setItem(KEYS.pending, JSON.stringify(list));
+}
+
+// 進 S8 時先放一筆（tags 為空），回傳 key
+export function addPending(treeId) {
+  const key = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const list = getPending();
+  list.push({ key, tree_id: treeId, tags: [], created_at: new Date().toISOString() });
+  savePending(list);
+  return key;
+}
+
+// S8 送出時補上勾選的 tags
+export function setPendingTags(key, tags) {
+  savePending(getPending().map((item) => (item.key === key ? { ...item, tags } : item)));
+}
+
+// 送出成功後移除
+export function removePending(keys) {
+  savePending(getPending().filter((item) => !keys.includes(item.key)));
+}

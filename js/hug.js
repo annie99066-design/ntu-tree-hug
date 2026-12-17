@@ -1,7 +1,8 @@
 // S5 互動畫面（F6）；S6 擁抱（F7）
-import { TREE_TEXT, REMIND_TEXT, HUG_TEXT, DATA_SOURCE } from './content.js';
+import { TREE_TEXT, REMIND_TEXT, HUG_TEXT, DATA_SOURCE, tagLabel } from './content.js';
 import { getHugStats } from './api.js';
 import { openBreath } from './breath.js';
+import { openEnd } from './end.js';
 import { loadImages, areLoaded, showLoading, hideLoading } from './loading.js';
 
 /* ===== S6 擁抱動畫速度（每秒幾格，可微調）===== */
@@ -123,7 +124,7 @@ async function fillStats(tree) {
   setText('tree-hug-count', TREE_TEXT.hugCount(stats.count));
   stats.topTags.slice(0, 3).forEach((tag) => {
     const li = document.createElement('li');
-    li.textContent = tag;
+    li.textContent = tagLabel(tag);
     $('tree-tags').append(li);
   });
   $('tree-tags').hidden = stats.topTags.length === 0;
@@ -311,7 +312,7 @@ function stopHug() {
   releaseWakeLock();
 }
 
-// 按「結束」＝完成一次擁抱（足跡、Supabase、日記之後由 F9 記錄）
+// 按「結束」＝完成一次擁抱（足跡、Supabase、日記由 F9 的 S8 記錄）
 function completeHug() {
   if (hugPhase !== 'hugging') return;
   stopHug();
@@ -342,15 +343,12 @@ function answerBreath(choice) {
 
   $('s6').hidden = true;
   $('s5').hidden = true;
-  // 調息：S7 沿用這一筆瀏覽紀錄，離開時由 breath.js 退回地圖
+  // 調息：S7 沿用這一筆瀏覽紀錄，離開後進 S8
   if (choice === 'breath') {
     startBreath(tree);
     return;
   }
-
-  // TODO F9：之後改成進入 S8；目前暫時回到地圖
-  const depth = { hug: 2, tree: 1 }[history.state?.screen] ?? 0;
-  if (depth) history.go(-depth);
+  // 下次吧：直接進 S8（S8 沿用這一筆瀏覽紀錄，送出後才退回地圖）
   finishHug(tree);
 }
 
@@ -359,8 +357,10 @@ function startBreath(tree) {
   openBreath(tree, finishHug);
 }
 
-// F9：結束與記錄（尚未實作）；只有完成擁抱的樹才會傳到這裡
-function finishHug(tree) {}
+// F9：結束與記錄（S8，見 end.js）；只有完成擁抱的樹才會傳到這裡
+function finishHug(tree) {
+  openEnd(tree);
+}
 
 $('btn-hug-back').textContent = HUG_TEXT.back;
 $('btn-hug-back').setAttribute('aria-label', HUG_TEXT.backLabel);

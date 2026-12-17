@@ -6,6 +6,7 @@
 - 12/16：F5 推薦程式完成（待使用者手機測試）
 - 12/16：F7 擁抱程式完成（待使用者手機測試）
 - 12/16：F8 調息程式完成（待使用者手機測試）
+- 12/17：F9 結束（S8）與 Supabase 串接程式完成（待使用者填 config.js、執行 SQL、手機測試）
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
@@ -32,7 +33,15 @@
      - 受保護老樹改為「分類樹圖＋鬍子」（取代原本維持圓點的想法）；足跡仍用黃色圓點
      - WebP 不轉
   9. F7 擁抱（12/16 程式完成，待手機測試）
-  10. F8 調息（12/16 程式完成，待手機測試）；下一個：F9 結束（hug.js 的 finishHug，新對話）
+  10. F8 調息（12/16 程式完成，待手機測試）
+  11. F9 結束與 Supabase（12/17 程式完成，待手機測試）；下一個：F10 抱樹日記（新對話；storage.js 的 getDiary）
+     - 使用者要做：把 scripts/supabase.sql 貼到 Supabase SQL Editor 執行；在 js/config.js 填 SUPABASE_URL 與 publishable key（沒填＝當作連不上，不報錯）
+     - 呼叫方式：fetch 直接打 REST API（不用 Supabase 套件）；publishable key 只放 apikey header，不放 Authorization
+     - 流程：S6「下次吧」或 S7 離開 → S8（js/end.js）。進 S8 當下記足跡、本機佇列先放一筆（tags 空）；送出或返回手勢＝送出：補上 tags、寫日記、補送佇列，回 S4
+     - 佇列 localStorage key：hug_pending；日記：hug_diary（date、treeId、name、zone、note）
+     - 開啟網頁進地圖時（main.js）補送佇列；送出逾時但伺服器其實已寫入時，補送可能重複算一次（SPEC 不做防灌票，先接受）
+     - S8 佔用 S5／S6／S7 那一筆瀏覽紀錄（state.screen='end'），送出後才退回地圖；breath.js 的 closeBreath 不再自己退
+     - tag 存的時候不含 #，顯示時加（content.js 的 tagLabel）
 - 提醒：F1–F10 完成後、跑測試情境之前，提醒使用者做「統一美編」（見 12/19–12/21 待辦；含地圖底圖顏色用 ?layout 在 iPhone 上調）
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」

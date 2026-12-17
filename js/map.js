@@ -196,6 +196,12 @@ function refreshTreeStyle(id) {
   marker.setLook(look, circle);
 }
 
+// 抱過的樹留下足跡（F9 的 S8 呼叫）
+export function markFootprint(id) {
+  footprints.add(id);
+  refreshTreeStyle(id);
+}
+
 // 醒目顯示推薦的樹，正下方顯示距離（畫面上只醒目顯示這一棵；樹名留到 F6）
 export function highlightRecommended(tree, distanceM) {
   const prevId = recommendedId;

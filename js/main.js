@@ -2,6 +2,7 @@
 import { initMap } from './map.js';
 import { loadImages, showLoading, hideLoading } from './loading.js';
 import { preloadHugImages } from './hug.js';
+import { flushPending } from './api.js';
 
 // 網址加上 ?dev 可跳過開場動畫（只供開發測試）
 const isDev = new URLSearchParams(location.search).has('dev');
@@ -29,6 +30,8 @@ function enterMap() {
   showScreen('s4');
   // 地圖建立後，在背景預先載入擁抱畫面的圖
   Promise.resolve(initMap()).finally(preloadHugImages);
+  // 上次沒送成功（或在 S8 直接關掉網頁）的擁抱紀錄，這次補送
+  flushPending();
 }
 
 // TODO F2／F3：第一次進入時，S1 之後先進 S2 說明、S3 臂展設定

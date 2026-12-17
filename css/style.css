@@ -750,3 +750,62 @@ button.active { background: #4f7a3d; }
   letter-spacing: 0.1em;
   color: #f2efe6;
 }
+
+/* ===== S8 結束（F9） ===== */
+.end-screen {
+  /* 顏色先沿用 S7 色系，之後統一美編再調 */
+  --end-bg: #ebf1e4;
+  --end-text: #536a4d;
+  --end-tag-bg: #fff;
+  --end-tag-on-bg: #7fa36b;
+  --end-btn-bg: #aeb894;
+  z-index: 2300; /* 蓋過 S5～S7 */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--end-bg);
+  color: var(--end-text);
+  overflow-y: auto;
+}
+.end-screen[hidden] { display: none; }
+.end-content {
+  min-height: 100%;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.end-title { margin: 0; font-size: 24px; text-align: center; }
+.end-subtitle { margin: 4px 0 28px; font-size: 13px; text-align: center; opacity: 0.75; }
+.end-label { display: block; margin: 0 0 10px; font-size: 15px; }
+.end-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.end-tags button {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--end-tag-on-bg);
+  background: var(--end-tag-bg);
+  color: var(--end-text);
+}
+.end-tags button[aria-pressed="true"] {
+  background: var(--end-tag-on-bg);
+  color: #fff;
+}
+.end-note {
+  width: 100%;
+  margin-bottom: 28px;
+  padding: 12px;
+  border: 1px solid #c9d3bf;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px; /* 16px 以上 iPhone 才不會自動放大畫面 */
+}
+.end-submit {
+  padding: 14px;
+  font-size: 17px;
+  border-radius: 40px;
+  background: var(--end-btn-bg);
+}

@@ -112,3 +112,20 @@ export const BREATH_TEXT = {
   doneHint: '點一下畫面就可以離開',
   ok: '好',
 };
+
+// S8 結束（F9）
+export const END_TEXT = {
+  title: '☑ 今日成就：一個擁抱',
+  subtitle: 'Achievement unlocked: one hug',
+  tagsTitle: '這棵樹給你的感覺（可複選）',
+  noteLabel: '想留一句話給自己嗎？（只存在這台裝置）',
+  notePlaceholder: '可以不填',
+  submit: '送出',
+};
+
+// 預設 tag（SPEC 第 10 節）；存的時候不含 #，顯示時才加
+export const HUG_TAGS = [
+  '很安靜', '樹皮摸起來很舒服', '有樹的香味', '適合背靠著', '有遮蔭',
+  '聽得到鳥叫', '看得到天空', '有點螞蟻', '想再來',
+];
+export const tagLabel = (tag) => `#${tag}`;

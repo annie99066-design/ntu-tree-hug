@@ -332,9 +332,7 @@ function closeBreath(reason) {
   resetAudioSession();
   releaseWakeLock();
   $('s7').hidden = true;
-  // 退回地圖那一筆（按鈕離開時在 S7 那筆，返回手勢時已在 S5 那筆）
-  const depth = { breath: 2, tree: 1 }[history.state?.screen] ?? 0;
-  if (depth) history.go(-depth);
+  // 不退瀏覽紀錄：S8 沿用目前這一筆，送出後才退回地圖（見 end.js）
   if (isDev) console.log('S7：離開', reason);
   done?.(tree);
 }
