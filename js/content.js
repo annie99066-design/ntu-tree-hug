@@ -124,6 +124,19 @@ export const END_TEXT = {
   submit: '送出',
 };
 
+// 分享圖卡（F11）；網址寫死 GitHub Pages，避免分享出去的是 localhost
+export const SITE_URL = 'https://annie99066-design.github.io/ntu-tree-hug/';
+export const SHARE_TEXT = {
+  withNote: '放上我的短語',
+  share: '分享',
+  preparing: '圖卡準備中…',
+  backToMap: '回地圖',
+  close: '關閉',
+  // 網址放在 text 裡（不另傳 url 欄位）
+  text: (name) => `我在臺大抱了一棵${name}！\n${SITE_URL}`,
+  fileName: (entry) => `hug-${entry.date}.png`,
+};
+
 // 選單、抱樹日記（S9）、關於
 export const MENU_TEXT = {
   button: '選單',

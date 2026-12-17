@@ -149,7 +149,7 @@
 
   <!-- S8 結束（蓋在地圖上面）；送出或返回手勢後回到 S4 -->
   <section id="s8" class="screen end-screen" hidden>
-    <div class="end-content">
+    <div id="end-form" class="end-content">
       <h2 id="end-title" class="end-title"></h2>
       <p id="end-subtitle" class="end-subtitle"></p>
       <p id="end-tags-title" class="end-label"></p>
@@ -158,6 +158,8 @@
       <input type="text" id="end-note" class="end-note" maxlength="30" autocomplete="off">
       <button type="button" id="btn-end-submit" class="end-submit"></button>
     </div>
+    <!-- 送出後：圖卡預覽與分享（F11） -->
+    <div id="end-preview" class="end-content" hidden></div>
   </section>
 
   <!-- 選單、S9 抱樹日記、關於（蓋在地圖上面；返回手勢逐層關閉） -->
@@ -187,6 +189,9 @@
     </header>
     <div id="about-lines" class="about-lines"></div>
   </section>
+
+  <!-- 日記某一筆的圖卡預覽（F11）；蓋在日記上面 -->
+  <section id="share" class="screen menu-screen menu-page" hidden></section>
 
 </div>
 <script type="module" src="js/main.js"></script>

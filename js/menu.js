@@ -1,16 +1,22 @@
 // 選單、S9 抱樹日記、關於（F10）
 // 瀏覽紀錄：選單 {screen:'menu'}、日記 {screen:'diary'}、關於 {screen:'about'}；返回手勢逐層關閉
-import { MENU_TEXT } from './content.js';
+import { MENU_TEXT, SHARE_TEXT } from './content.js';
+import { createSharePanel } from './card.js';
 import { getDiary, getSoundOn, setSoundOn } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
-const MENU_SCREENS = ['menu', 'diary', 'about'];
+const MENU_SCREENS = ['menu', 'diary', 'about', 'share'];
+
+// 日記某一筆的圖卡預覽（F11）；「關閉」＝返回手勢，回到日記
+const sharePanel = createSharePanel({ closeLabel: SHARE_TEXT.close, onClose: () => history.back() });
+$('share').append(sharePanel.el);
 
 // 依目前瀏覽紀錄顯示對應畫面（日記、關於蓋在選單上面，返回後露出選單）
 function syncScreens() {
   const screen = history.state?.screen;
   $('menu').hidden = !MENU_SCREENS.includes(screen);
-  $('s9').hidden = screen !== 'diary';
+  $('s9').hidden = screen !== 'diary' && screen !== 'share';
+  $('share').hidden = screen !== 'share';
   $('about').hidden = screen !== 'about';
   if (screen === 'menu') updateSoundLabel();
 }
@@ -19,6 +25,13 @@ function openScreen(name) {
   history.pushState({ screen: name }, '');
   if (name === 'diary') renderDiary();
   syncScreens();
+}
+
+// 打開某一筆日記的圖卡預覽
+function openShare(entry) {
+  history.pushState({ screen: 'share' }, '');
+  syncScreens();
+  sharePanel.show(entry);
 }
 
 function updateSoundLabel() {
@@ -74,6 +87,12 @@ function renderDiary() {
         phrase.textContent = entry.note; // 用 textContent，不當 HTML
         item.append(phrase);
       }
+      const share = document.createElement('button');
+      share.type = 'button';
+      share.className = 'diary-share';
+      share.textContent = SHARE_TEXT.share;
+      share.addEventListener('click', () => openShare(entry));
+      item.append(share);
       list.append(item);
     });
   });

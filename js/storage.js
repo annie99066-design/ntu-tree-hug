@@ -69,7 +69,7 @@ function readList(key) {
 }
 
 /* ===== 抱樹日記（F9 寫入、F10 讀取）；只存在這台裝置 ===== */
-// 一筆：{ date: 'YYYY-MM-DD'（本地日期）, treeId, name, zone, note }
+// 一筆：{ date: 'YYYY-MM-DD'（本地日期）, treeId, name, zone, note, tags }；tags 為 F11 新增，舊紀錄沒有
 export function getDiary() {
   return readList(KEYS.diary);
 }

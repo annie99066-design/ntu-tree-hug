@@ -1,5 +1,6 @@
 // S8 結束（F9）：選 tag、寫短語、送出後回到 S4
-import { END_TEXT, HUG_TAGS, tagLabel } from './content.js';
+import { END_TEXT, HUG_TAGS, SHARE_TEXT, tagLabel } from './content.js';
+import { createSharePanel } from './card.js';
 import { addFootprint, addDiary, addPending, setPendingTags } from './storage.js';
 import { flushPending } from './api.js';
 import { markFootprint } from './map.js';
@@ -11,6 +12,14 @@ const $ = (id) => document.getElementById(id);
 let endTree = null;
 let pendingKey = null; // 這次擁抱在本機佇列的那一筆
 let endDepth = 0;      // S8 這一筆瀏覽紀錄離地圖那一筆有幾步
+let previewing = false; // 已送出，正在看圖卡預覽（F11）
+
+// 圖卡預覽與分享面板；「回地圖」＝離開 S8
+const sharePanel = createSharePanel({
+  closeLabel: SHARE_TEXT.backToMap,
+  onClose: () => finishEnd(endDepth),
+});
+$('end-preview').append(sharePanel.el);
 
 // 本地日期 YYYY-MM-DD
 function today() {
@@ -33,12 +42,14 @@ function resetForm() {
  * 進入的當下就記足跡，並先在本機佇列放一筆（tags 為空），直接關掉網頁下次也會補送
  */
 export function openEnd(tree) {
-  if (!tree || endTree) return;
+  if (!tree || endTree || previewing) return;
   endTree = tree;
   addFootprint(tree.id);
   markFootprint(tree.id);
   pendingKey = addPending(tree.id);
   resetForm();
+  $('end-form').hidden = false;
+  $('end-preview').hidden = true;
 
   // 瀏覽紀錄：S5／S6／S7 那一筆改成 S8，返回手勢＝送出
   const screen = history.state?.screen;
@@ -55,10 +66,8 @@ export function openEnd(tree) {
   if (isDev) console.log('S8：', tree.id, tree.name_zh);
 }
 
-// 送出（按鈕或返回手勢）：補上 tags、寫日記、補送佇列，回到 S4
-// stepsBack：還要退幾步才回到地圖那一筆
-function submitEnd(stepsBack) {
-  if (!endTree) return;
+// 送出：補上 tags、寫日記、補送佇列；回傳這次的紀錄（給圖卡用）
+function saveEnd() {
   const tree = endTree;
   const key = pendingKey;
   endTree = null;
@@ -66,19 +75,37 @@ function submitEnd(stepsBack) {
 
   const tags = selectedTags();
   setPendingTags(key, tags);
-  addDiary({
+  const entry = {
     date: today(),
     treeId: tree.id,
     name: tree.name_zh,
     zone: tree.zone ?? '',
     note: $('end-note').value.trim().slice(0, NOTE_MAX),
-  });
-  // 不等網路，直接回地圖；失敗的留在佇列，下次開啟網頁再補送
+    tags,
+  };
+  addDiary(entry);
+  // 不等網路；失敗的留在佇列，下次開啟網頁再補送
   flushPending();
+  if (isDev) console.log('S8：送出', tree.id, tags);
+  return entry;
+}
 
+// 離開 S8 回到地圖；stepsBack：還要退幾步才回到地圖那一筆
+function finishEnd(stepsBack) {
+  previewing = false;
   $('s8').hidden = true;
   if (stepsBack > 0) history.go(-stepsBack);
-  if (isDev) console.log('S8：送出', tree.id, tags);
+}
+
+// 按「送出」：存好之後顯示圖卡預覽，不直接回地圖
+function submitAndPreview() {
+  if (!endTree) return;
+  const entry = saveEnd();
+  previewing = true;
+  $('end-form').hidden = true;
+  $('end-preview').hidden = false;
+  $('s8').scrollTop = 0;
+  sharePanel.show(entry);
 }
 
 // ===== 初始化文案與事件 =====
@@ -101,11 +128,16 @@ HUG_TAGS.forEach((tag) => {
   $('end-tags').append(btn);
 });
 
-$('btn-end-submit').addEventListener('click', () => submitEnd(endDepth));
+$('btn-end-submit').addEventListener('click', submitAndPreview);
 
 window.addEventListener('popstate', () => {
   // 還在 S8 那一筆＝剛由 S6／S7 的返回手勢轉進來，不是在 S8 按返回
-  if (!endTree || history.state?.screen === 'end') return;
+  if (history.state?.screen === 'end') return;
   // 返回手勢已退一步，剩下的再退
-  submitEnd(endDepth - 1);
+  if (endTree) {
+    saveEnd(); // 填寫中按返回＝送出並直接回地圖
+    finishEnd(endDepth - 1);
+  } else if (previewing) {
+    finishEnd(endDepth - 1); // 預覽中按返回＝回地圖
+  }
 });

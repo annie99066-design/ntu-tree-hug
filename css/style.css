@@ -874,3 +874,39 @@ button.active { background: #4f7a3d; }
 .diary-phrase { margin: 4px 0 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
 .about-lines { padding: 12px 20px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
 .about-lines p { margin: 0; }
+
+/* ===== F11 分享圖卡預覽（S8 與日記共用；樣式先簡單，統一美編時再調） ===== */
+.share-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+.share-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+.share-note-row { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.share-note-row[hidden] { display: none; }
+.share-note-row input { width: 20px; height: 20px; }
+.share-actions { display: flex; gap: 12px; width: 100%; }
+.share-btn { flex: 1; padding: 13px; font-size: 16px; border-radius: 40px; background: #fff; color: var(--menu-text); }
+.share-btn-main { background: #aeb894; }
+.share-btn:disabled { opacity: 0.6; }
+#share { display: flex; flex-direction: column; justify-content: center; }
+#share[hidden] { display: none; }
+.diary-item { position: relative; }
+.diary-share {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 5px 12px;
+  font-size: 13px;
+  border-radius: 20px;
+  background: #ebf1e4;
+  color: var(--menu-text);
+}
