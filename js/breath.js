@@ -32,15 +32,21 @@ const AMBIENT = {
 const CHIME = {
   volume: 0.25,          // 最大音量（0～1）；想更小聲就調低
   startVolumeRatio: 0.35, // 這一小段開頭的音量比例（乘在 volume 上），之後慢慢變大聲
-  strikes: 6,            // 這一小段敲幾下，敲完就停
+  strikes: 3,            // 這一小段敲幾下，敲完就停
   intervalMinSeconds: 0.3, // 兩下之間的間隔（秒），在最短～最長之間隨機
   intervalMaxSeconds: 0.7,
   decaySeconds: 1.8,     // 每個音的餘韻長度；越短越清脆
   fadeOutSeconds: 1,     // 點畫面離開時淡出
   brightenSeconds: 15,   // 時間到後畫面慢慢變亮的時間
   notes: [1318.5, 1568, 1760, 2093, 2349.3], // 音高（Hz）：E6 G6 A6 C7 D7（五聲音階，越高越清脆）
-  overtoneRatio: 3,      // 泛音的倍率（3＝高十二度，聽起來亮）
-  overtoneGain: 0.3,     // 泛音的比例（0＝純音，越大越亮）
+  // 金屬鈴的泛音：倍率不是整數倍才像金屬；gain＝音量比例、decay＝餘韻長度比例（高泛音消失得快）
+  partials: [
+    { ratio: 1, gain: 1, decay: 1 },
+    { ratio: 2.76, gain: 0.45, decay: 0.6 },
+    { ratio: 5.4, gain: 0.2, decay: 0.35 },
+    { ratio: 8.93, gain: 0.08, decay: 0.2 },
+  ],
+  shimmerCents: 6,       // 基音多疊一個稍微失準的音（單位：音分），產生輕微的閃爍；0＝關閉
 };
 const VIBRATE_PATTERN = [300, 150, 300]; // Android 時間到震動（iPhone 不支援，會略過）
 const TICK_MS = 200;
@@ -200,28 +206,29 @@ function stopAmbient(fadeSeconds) {
 }
 
 // ----- 風鈴聲 -----
-// 敲一下：正弦波加高頻泛音，快速起音、快速衰減（清脆）；敲滿 CHIME.strikes 下就結束
+// 敲一下：金屬鈴的非整數倍泛音，快速起音、各泛音依比例衰減（清脆）；敲滿 CHIME.strikes 下就結束
 function strikeChime() {
   if (!chime || !audioCtx) return;
   try {
-    const { notes, decaySeconds, overtoneRatio, overtoneGain } = CHIME;
+    const { notes, decaySeconds, partials, shimmerCents } = CHIME;
     let index = Math.floor(Math.random() * notes.length);
     if (index === lastChimeNote) index = (index + 1) % notes.length; // 不連續敲同一個音
     lastChimeNote = index;
     const now = audioCtx.currentTime;
-    [[1, 1], [overtoneRatio, overtoneGain]].forEach(([ratio, level]) => {
-      if (level <= 0) return;
+    const addPartial = (freq, level, decay) => {
       const osc = audioCtx.createOscillator();
       osc.type = 'sine';
-      osc.frequency.value = notes[index] * ratio;
+      osc.frequency.value = freq;
       const env = audioCtx.createGain();
       env.gain.setValueAtTime(0, now);
-      env.gain.linearRampToValueAtTime(level, now + 0.01);
-      env.gain.exponentialRampToValueAtTime(0.001, now + decaySeconds);
+      env.gain.linearRampToValueAtTime(level, now + 0.005);
+      env.gain.exponentialRampToValueAtTime(0.001, now + decay);
       osc.connect(env).connect(chime.master);
       osc.start(now);
-      osc.stop(now + decaySeconds + 0.1);
-    });
+      osc.stop(now + decay + 0.1);
+    };
+    partials.forEach(({ ratio, gain, decay }) => addPartial(notes[index] * ratio, gain, decaySeconds * decay));
+    if (shimmerCents > 0) addPartial(notes[index] * 2 ** (shimmerCents / 1200), 0.6, decaySeconds * 0.8);
   } catch (err) {
     if (isDev) console.warn('S7：風鈴聲播放失敗', err);
   }
