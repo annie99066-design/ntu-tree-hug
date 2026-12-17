@@ -2,7 +2,7 @@
 // 瀏覽紀錄：選單 {screen:'menu'}、日記 {screen:'diary'}、關於 {screen:'about'}；返回手勢逐層關閉
 import { MENU_TEXT, SHARE_TEXT, tagLabel } from './content.js';
 import { createSharePanel } from './card.js';
-import { getDiary, getSoundOn, setSoundOn } from './storage.js';
+import { getDiary, getSoundOn, setSoundOn, getAmbientOn, setAmbientOn } from './storage.js';
 import { hasTree, focusTree } from './map.js';
 
 const $ = (id) => document.getElementById(id);
@@ -68,6 +68,7 @@ function openShare(entry) {
 
 function updateSoundLabel() {
   $('menu-sound').textContent = getSoundOn() ? MENU_TEXT.soundOn : MENU_TEXT.soundOff;
+  $('menu-ambient').textContent = getAmbientOn() ? MENU_TEXT.ambientOn : MENU_TEXT.ambientOff;
 }
 
 // 'YYYY-MM-DD' → 'M/D'；不是今年才加年份
@@ -174,6 +175,10 @@ $('menu-diary').addEventListener('click', () => openScreen('diary'));
 $('menu-about').addEventListener('click', () => openScreen('about'));
 $('menu-sound').addEventListener('click', () => {
   setSoundOn(!getSoundOn());
+  updateSoundLabel();
+});
+$('menu-ambient').addEventListener('click', () => {
+  setAmbientOn(!getAmbientOn());
   updateSoundLabel();
 });
 [ 'menu-close', 'diary-back', 'about-back' ].forEach((id) => {

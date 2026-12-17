@@ -1,6 +1,6 @@
-// S7 調息（F8）：選時長 → 呼吸引導 → 閉眼、變暗 → 時間到放白噪音 → 交給 F9
+// S7 調息（F8）：選時長 → 呼吸引導（背景聲）→ 閉眼、變暗 → 時間到放風鈴 → 交給 F9
 import { BREATH_TEXT } from './content.js';
-import { getSoundOn, setSoundOn } from './storage.js';
+import { getSoundOn, setSoundOn, getAmbientOn, setAmbientOn } from './storage.js';
 
 // ===== 可調整的數值 =====
 const BREATH_DURATIONS = [1, 3, 5]; // 可選時長（分鐘）
@@ -14,21 +14,31 @@ const READY_SECONDS = 3;            // 開始前「跟著圓圈呼吸」的準�
 const CLOSE_EYES_MIN_SECONDS = 20;  // 引導結束後剩下的時間少於這個，就直接時間到
 const DIM_MAX = 0.85;               // 閉眼期間畫面最暗（0～1，1＝全黑）
 const CIRCLE_SCALE = { small: 0.55, large: 1 }; // 呼吸圓圈縮放：吐氣後／吸氣後
-const NOISE = {
-  volume: 0.7,           // 最大音量（0～1；太大可能破音）
-  fadeInSeconds: 15,     // 漸強時間；畫面也在這段時間慢慢變亮
+// 背景聲：調息期間輕柔的風吹樹葉聲（高頻的沙沙聲，音量小）
+const AMBIENT = {
+  volume: 0.12,          // 最大音量（0～1）；想更小聲就調低
+  fadeInSeconds: 4,      // 開始時漸強
+  fadeOutSeconds: 3,     // 時間到時淡出
+  exitFadeSeconds: 1,    // 提前結束、離開畫面時淡出
+  minSeconds: 2,         // 起伏：每隔 minSeconds～maxSeconds 滑到新的音量與頻率
+  maxSeconds: 5,
+  gainMin: 0.3,          // 起伏時的音量比例（乘在 volume 上）
+  gainMax: 1,
+  freqMin: 1500,         // 帶通濾波中心頻率（Hz）；越高越像沙沙的樹葉，越低越像風聲
+  freqMax: 4000,
+  q: 0.6,                // 濾波寬窄：越小越寬、越大聲；越大越細
+};
+// 時間到的風鈴聲：乾淨的高音，和背景聲的雜訊明顯不同
+const CHIME = {
+  volume: 0.45,          // 最大音量（0～1）
+  fadeInSeconds: 15,     // 由小聲慢慢變大聲的時間；畫面也在這段時間慢慢變亮
   fadeOutSeconds: 1,     // 點畫面後淡出時間
   autoStopSeconds: 120,  // 沒人按時，幾秒後自動停止
-};
-// 風的起伏：每隔 minSeconds～maxSeconds 隨機選新的音量比例與濾波中心頻率，慢慢滑過去
-const WIND = {
-  minSeconds: 2,
-  maxSeconds: 5,
-  gainMin: 0.4,          // 起伏時的音量比例（乘在 NOISE.volume 上）
-  gainMax: 1,
-  freqMin: 500,          // 帶通濾波中心頻率（Hz）；越高越像呼呼的風聲，越低越悶
-  freqMax: 1600,
-  q: 0.8,                // 濾波寬窄：越小越寬、越大聲；越大越像細細的風聲
+  notes: [1046.5, 1174.7, 1318.5, 1568, 1760], // 音高（Hz）：C6 D6 E6 G6 A6（五聲音階）
+  intervalMinSeconds: 2.5, // 兩次敲響的間隔（秒），在最短～最長之間隨機
+  intervalMaxSeconds: 5,
+  decaySeconds: 4,       // 每個音的餘韻長度
+  overtoneGain: 0.25,    // 高八度泛音的比例（0＝純音，越大越亮）
 };
 const VIBRATE_PATTERN = [300, 150, 300]; // Android 時間到震動（iPhone 不支援，會略過）
 const TICK_MS = 200;
@@ -72,11 +82,15 @@ function releaseWakeLock() {
   wakeLock = null;
 }
 
-// ===== 提醒聲：程式產生的柔和白噪音 =====
+// ===== 聲音：背景聲（調息期間）與風鈴聲（時間到），都由程式產生 =====
 let audioCtx = null;
-let noise = null; // { source, filter, gust, gain }
-let noiseStopTimer = null;
+let noiseBuffer = null;
+let ambient = null; // { source, filter, gust, gain }
 let gustTimer = null;
+let chime = null; // { master }
+let chimeTimer = null;
+let chimeStopTimer = null;
+let lastChimeNote = -1;
 
 // 必須在使用者點擊時呼叫：iPhone 只允許在點擊時開始播放聲音
 function unlockAudio() {
@@ -97,8 +111,9 @@ function unlockAudio() {
   }
 }
 
-// 粉紅雜訊：中頻比棕色雜訊多，手機喇叭聽得清楚；首尾接起來，循環播放時不會有喀聲
+// 粉紅雜訊：首尾接起來，循環播放時不會有喀聲；只產生一次，之後重複使用
 function makeNoiseBuffer(ctx) {
+  if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
   const length = ctx.sampleRate * 6;
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -116,28 +131,30 @@ function makeNoiseBuffer(ctx) {
   }
   const drift = data[length - 1] - data[0];
   for (let i = 0; i < length; i++) data[i] -= drift * (i / length);
+  noiseBuffer = buffer;
   return buffer;
 }
 
 const randomBetween = (min, max) => min + Math.random() * (max - min);
 
-// 風的起伏：音量比例與濾波頻率慢慢滑到新的隨機值，到了再排下一次
+// ----- 背景聲 -----
+// 樹葉沙沙的起伏：音量比例與濾波頻率慢慢滑到新的隨機值，到了再排下一次
 function scheduleGust() {
-  if (!noise) return;
-  const seconds = randomBetween(WIND.minSeconds, WIND.maxSeconds);
+  if (!ambient) return;
+  const seconds = randomBetween(AMBIENT.minSeconds, AMBIENT.maxSeconds);
   const now = audioCtx.currentTime;
   const glide = (param, target) => {
     param.cancelScheduledValues(now);
     param.setValueAtTime(param.value, now);
     param.linearRampToValueAtTime(target, now + seconds);
   };
-  glide(noise.gust.gain, randomBetween(WIND.gainMin, WIND.gainMax));
-  glide(noise.filter.frequency, randomBetween(WIND.freqMin, WIND.freqMax));
+  glide(ambient.gust.gain, randomBetween(AMBIENT.gainMin, AMBIENT.gainMax));
+  glide(ambient.filter.frequency, randomBetween(AMBIENT.freqMin, AMBIENT.freqMax));
   gustTimer = setTimeout(scheduleGust, seconds * 1000);
 }
 
-function playNoise() {
-  if (!audioCtx || noise) return;
+function startAmbient() {
+  if (!audioCtx || ambient) return;
   try {
     audioCtx.resume?.().catch(() => {});
     const source = audioCtx.createBufferSource();
@@ -145,37 +162,98 @@ function playNoise() {
     source.loop = true;
     const filter = audioCtx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.Q.value = WIND.q;
-    filter.frequency.value = randomBetween(WIND.freqMin, WIND.freqMax);
-    const gust = audioCtx.createGain(); // 風的起伏
-    gust.gain.value = randomBetween(WIND.gainMin, WIND.gainMax);
+    filter.Q.value = AMBIENT.q;
+    filter.frequency.value = randomBetween(AMBIENT.freqMin, AMBIENT.freqMax);
+    const gust = audioCtx.createGain(); // 起伏
+    gust.gain.value = randomBetween(AMBIENT.gainMin, AMBIENT.gainMax);
     const gain = audioCtx.createGain(); // 漸強與淡出
     const now = audioCtx.currentTime;
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(NOISE.volume, now + NOISE.fadeInSeconds);
+    gain.gain.linearRampToValueAtTime(AMBIENT.volume, now + AMBIENT.fadeInSeconds);
     source.connect(filter).connect(gust).connect(gain).connect(audioCtx.destination);
     source.start();
-    noise = { source, filter, gust, gain };
+    ambient = { source, filter, gust, gain };
     scheduleGust();
-    noiseStopTimer = setTimeout(stopNoise, NOISE.autoStopSeconds * 1000);
   } catch (err) {
-    if (isDev) console.warn('S7：提醒聲播放失敗', err);
+    if (isDev) console.warn('S7：背景聲播放失敗', err);
   }
 }
 
-function stopNoise() {
-  clearTimeout(noiseStopTimer);
+function stopAmbient(fadeSeconds) {
   clearTimeout(gustTimer);
-  noiseStopTimer = gustTimer = null;
-  if (!noise || !audioCtx) return;
-  const { source, gain } = noise;
-  noise = null;
+  gustTimer = null;
+  if (!ambient || !audioCtx) return;
+  const { source, gain } = ambient;
+  ambient = null;
   try {
     const now = audioCtx.currentTime;
     gain.gain.cancelScheduledValues(now);
     gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.linearRampToValueAtTime(0, now + NOISE.fadeOutSeconds);
-    source.stop(now + NOISE.fadeOutSeconds + 0.05);
+    gain.gain.linearRampToValueAtTime(0, now + fadeSeconds);
+    source.stop(now + fadeSeconds + 0.05);
+  } catch {
+    // 已經停掉就略過
+  }
+}
+
+// ----- 風鈴聲 -----
+// 敲一下：正弦波加高八度泛音，快速起音、慢慢衰減
+function strikeChime() {
+  if (!chime || !audioCtx) return;
+  try {
+    const { notes, decaySeconds, overtoneGain } = CHIME;
+    let index = Math.floor(Math.random() * notes.length);
+    if (index === lastChimeNote) index = (index + 1) % notes.length; // 不連續敲同一個音
+    lastChimeNote = index;
+    const now = audioCtx.currentTime;
+    [[1, 1], [2, overtoneGain]].forEach(([ratio, level]) => {
+      if (level <= 0) return;
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = notes[index] * ratio;
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0, now);
+      env.gain.linearRampToValueAtTime(level, now + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.001, now + decaySeconds);
+      osc.connect(env).connect(chime.master);
+      osc.start(now);
+      osc.stop(now + decaySeconds + 0.1);
+    });
+  } catch (err) {
+    if (isDev) console.warn('S7：風鈴聲播放失敗', err);
+  }
+  chimeTimer = setTimeout(strikeChime, randomBetween(CHIME.intervalMinSeconds, CHIME.intervalMaxSeconds) * 1000);
+}
+
+function playChime() {
+  if (!audioCtx || chime) return;
+  try {
+    audioCtx.resume?.().catch(() => {});
+    const master = audioCtx.createGain(); // 由小聲慢慢變大聲
+    const now = audioCtx.currentTime;
+    master.gain.setValueAtTime(0, now);
+    master.gain.linearRampToValueAtTime(CHIME.volume, now + CHIME.fadeInSeconds);
+    master.connect(audioCtx.destination);
+    chime = { master };
+    strikeChime();
+    chimeStopTimer = setTimeout(stopChime, CHIME.autoStopSeconds * 1000);
+  } catch (err) {
+    if (isDev) console.warn('S7：風鈴聲播放失敗', err);
+  }
+}
+
+function stopChime() {
+  clearTimeout(chimeTimer);
+  clearTimeout(chimeStopTimer);
+  chimeTimer = chimeStopTimer = null;
+  if (!chime || !audioCtx) return;
+  const { master } = chime;
+  chime = null;
+  try {
+    const now = audioCtx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.linearRampToValueAtTime(0, now + CHIME.fadeOutSeconds);
   } catch {
     // 已經停掉就略過
   }
@@ -183,9 +261,10 @@ function stopNoise() {
 
 // 離開 S7 後把音訊模式改回預設，不影響其他聲音
 function resetAudioSession() {
+  const fade = Math.max(CHIME.fadeOutSeconds, AMBIENT.exitFadeSeconds);
   setTimeout(() => {
     if (!phase && navigator.audioSession) navigator.audioSession.type = 'auto';
-  }, (NOISE.fadeOutSeconds + 0.2) * 1000);
+  }, (fade + 0.2) * 1000);
 }
 
 // ===== 呼吸引導 =====
@@ -247,19 +326,21 @@ function tick() {
   else if (phase === 'guide') enterRest(now);
 }
 
-// 時間到：畫面慢慢變亮、播放白噪音並漸強；之後點畫面任何地方離開
+// 時間到：背景聲淡出；提醒聲開著就播風鈴並漸強、畫面慢慢變亮；之後點畫面任何地方離開
 function timeUp() {
   phase = 'done';
   clearInterval(tickTimer);
   tickTimer = null;
+  stopAmbient(AMBIENT.fadeOutSeconds);
   $('btn-breath-end').hidden = true;
+  $('btn-breath-ambient').hidden = true;
   $('breath-guide').hidden = true;
   $('breath-done').hidden = false;
   const dim = $('breath-dim');
-  dim.style.transitionDuration = `${NOISE.fadeInSeconds}s`;
+  dim.style.transitionDuration = `${CHIME.fadeInSeconds}s`;
   dim.style.opacity = '0';
   if (getSoundOn()) {
-    playNoise();
+    playChime();
     navigator.vibrate?.(VIBRATE_PATTERN);
   }
   if (isDev) console.log('S7：時間到，提醒聲', getSoundOn() ? '開' : '關');
@@ -268,8 +349,9 @@ function timeUp() {
 // 點時長按鈕＝開始（這一下也用來準備音訊）
 function beginGuide(minutes) {
   if (phase !== 'select') return;
-  if (getSoundOn()) unlockAudio();
+  if (getSoundOn() || getAmbientOn()) unlockAudio();
   phase = 'guide';
+  if (getAmbientOn()) startAmbient();
 
   // 時長短於或接近引導時間：引導結束後直接時間到
   let total = Math.max(minutes * 60, GUIDE_SECONDS);
@@ -298,10 +380,16 @@ function resetScreen() {
   $('breath-close-eyes').classList.remove('show');
   $('breath-done').hidden = true;
   $('btn-breath-end').hidden = false;
+  $('btn-breath-ambient').hidden = false;
+  updateAmbientButton();
   const dim = $('breath-dim');
   dim.style.transitionDuration = '0s';
   dim.style.opacity = '0';
   $('breath-sound').checked = getSoundOn();
+}
+
+function updateAmbientButton() {
+  $('btn-breath-ambient').textContent = getAmbientOn() ? BREATH_TEXT.ambientOn : BREATH_TEXT.ambientOff;
 }
 
 // 從 S6 進入；onDone(tree) 在離開時呼叫（F9 的 finishHug）
@@ -328,7 +416,8 @@ function closeBreath(reason) {
   onBreathDone = null;
   clearInterval(tickTimer);
   tickTimer = null;
-  stopNoise();
+  stopAmbient(AMBIENT.exitFadeSeconds);
+  stopChime();
   resetAudioSession();
   releaseWakeLock();
   $('s7').hidden = true;
@@ -360,6 +449,20 @@ for (let i = 0; i < BREATH_CYCLES; i++) $('breath-dots').append(document.createE
 
 $('breath-sound').addEventListener('change', (e) => setSoundOn(e.target.checked));
 $('btn-breath-end').addEventListener('click', () => closeBreath('end'));
+// 背景聲開關：選時長、引導、閉眼期間都在；調息中切換會立刻淡入／淡出
+$('btn-breath-ambient').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const on = !getAmbientOn();
+  setAmbientOn(on);
+  updateAmbientButton();
+  if (phase !== 'guide' && phase !== 'rest') return; // 還沒開始：按開始時才會播
+  if (on) {
+    unlockAudio();
+    startAmbient();
+  } else {
+    stopAmbient(AMBIENT.exitFadeSeconds);
+  }
+});
 // 只有時間到之後，點畫面任何地方（含「好」）才離開；引導與變暗期間點畫面沒有反應
 $('s7').addEventListener('click', () => {
   if (phase === 'done') closeBreath('done');

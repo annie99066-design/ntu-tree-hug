@@ -103,6 +103,8 @@ export const BREATH_TEXT = {
   minutes: (n) => `${n} 分鐘`,
   soundNote: '提醒聲需要關閉靜音模式才聽得到',
   soundLabel: '時間到播放提醒聲',
+  ambientOn: '背景聲：開',
+  ambientOff: '背景聲：關',
   comfortNote: '如果覺得不舒服，就恢復自然呼吸',
   end: '結束',
   endLabel: '提前結束呼吸練習',  // 給螢幕閱讀器
@@ -146,6 +148,8 @@ export const MENU_TEXT = {
   diary: '抱樹日記',
   soundOn: '提醒聲：開',
   soundOff: '提醒聲：關',
+  ambientOn: '背景聲：開',
+  ambientOff: '背景聲：關',
   about: '關於與資料來源',
   diaryTitle: '抱樹日記',
   diaryNote: '將日記存在本瀏覽器，無痕模式則不會保留。',

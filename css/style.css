@@ -568,6 +568,19 @@ button.active { background: #4f7a3d; }
   font-size: 14px;
 }
 .breath-end[hidden] { display: none; }
+/* 左上角「背景聲：開／關」：和「結束」同樣不顯眼 */
+.breath-ambient {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 8px;
+  z-index: 3;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--breath-text);
+  opacity: 0.6;
+  font-size: 14px;
+}
+.breath-ambient[hidden] { display: none; }
 
 /* 選時長 */
 .breath-select {

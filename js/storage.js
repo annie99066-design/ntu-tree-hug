@@ -4,7 +4,8 @@ const KEYS = {
   footprints: 'hug_footprints', // 抱過的樹 id 清單
   armSpan: 'hug_armspan',        // 臂展（cm）
   sound: 'hug_sound',            // 提醒聲開關：'0'＝關，其他＝開
-  diary: 'hug_diary',            // 抱樹日記
+  ambient: 'hug_ambient',        // 背景聲開關（F8 調息期間）：'0'＝關，其他＝開
+  diary: 'hug_diary',           // 抱樹日記
   pending: 'hug_pending',        // 尚未送到 Supabase 的擁抱紀錄
 };
 
@@ -15,6 +16,15 @@ export function getSoundOn() {
 
 export function setSoundOn(on) {
   localStorage.setItem(KEYS.sound, on ? '1' : '0');
+}
+
+// 背景聲開關：預設開，和提醒聲分開（F8 調息畫面、選單共用）
+export function getAmbientOn() {
+  return localStorage.getItem(KEYS.ambient) !== '0';
+}
+
+export function setAmbientOn(on) {
+  localStorage.setItem(KEYS.ambient, on ? '1' : '0');
 }
 
 // 臂展範圍與預設值（SPEC F3）
