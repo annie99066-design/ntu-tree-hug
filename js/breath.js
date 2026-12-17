@@ -30,15 +30,17 @@ const AMBIENT = {
 };
 // 時間到的風鈴聲：乾淨的高音，和背景聲的雜訊明顯不同
 const CHIME = {
-  volume: 0.45,          // 最大音量（0～1）
-  fadeInSeconds: 15,     // 由小聲慢慢變大聲的時間；畫面也在這段時間慢慢變亮
-  fadeOutSeconds: 1,     // 點畫面後淡出時間
-  autoStopSeconds: 120,  // 沒人按時，幾秒後自動停止
-  notes: [1046.5, 1174.7, 1318.5, 1568, 1760], // 音高（Hz）：C6 D6 E6 G6 A6（五聲音階）
-  intervalMinSeconds: 2.5, // 兩次敲響的間隔（秒），在最短～最長之間隨機
-  intervalMaxSeconds: 5,
-  decaySeconds: 4,       // 每個音的餘韻長度
-  overtoneGain: 0.25,    // 高八度泛音的比例（0＝純音，越大越亮）
+  volume: 0.25,          // 最大音量（0～1）；想更小聲就調低
+  startVolumeRatio: 0.35, // 這一小段開頭的音量比例（乘在 volume 上），之後慢慢變大聲
+  strikes: 6,            // 這一小段敲幾下，敲完就停
+  intervalMinSeconds: 0.3, // 兩下之間的間隔（秒），在最短～最長之間隨機
+  intervalMaxSeconds: 0.7,
+  decaySeconds: 1.8,     // 每個音的餘韻長度；越短越清脆
+  fadeOutSeconds: 1,     // 點畫面離開時淡出
+  brightenSeconds: 15,   // 時間到後畫面慢慢變亮的時間
+  notes: [1318.5, 1568, 1760, 2093, 2349.3], // 音高（Hz）：E6 G6 A6 C7 D7（五聲音階，越高越清脆）
+  overtoneRatio: 3,      // 泛音的倍率（3＝高十二度，聽起來亮）
+  overtoneGain: 0.3,     // 泛音的比例（0＝純音，越大越亮）
 };
 const VIBRATE_PATTERN = [300, 150, 300]; // Android 時間到震動（iPhone 不支援，會略過）
 const TICK_MS = 200;
@@ -90,6 +92,7 @@ let gustTimer = null;
 let chime = null; // { master }
 let chimeTimer = null;
 let chimeStopTimer = null;
+let chimeCount = 0; // 這一小段已經敲了幾下
 let lastChimeNote = -1;
 
 // 必須在使用者點擊時呼叫：iPhone 只允許在點擊時開始播放聲音
@@ -197,16 +200,16 @@ function stopAmbient(fadeSeconds) {
 }
 
 // ----- 風鈴聲 -----
-// 敲一下：正弦波加高八度泛音，快速起音、慢慢衰減
+// 敲一下：正弦波加高頻泛音，快速起音、快速衰減（清脆）；敲滿 CHIME.strikes 下就結束
 function strikeChime() {
   if (!chime || !audioCtx) return;
   try {
-    const { notes, decaySeconds, overtoneGain } = CHIME;
+    const { notes, decaySeconds, overtoneRatio, overtoneGain } = CHIME;
     let index = Math.floor(Math.random() * notes.length);
     if (index === lastChimeNote) index = (index + 1) % notes.length; // 不連續敲同一個音
     lastChimeNote = index;
     const now = audioCtx.currentTime;
-    [[1, 1], [2, overtoneGain]].forEach(([ratio, level]) => {
+    [[1, 1], [overtoneRatio, overtoneGain]].forEach(([ratio, level]) => {
       if (level <= 0) return;
       const osc = audioCtx.createOscillator();
       osc.type = 'sine';
@@ -222,6 +225,12 @@ function strikeChime() {
   } catch (err) {
     if (isDev) console.warn('S7：風鈴聲播放失敗', err);
   }
+  chimeCount += 1;
+  if (chimeCount >= CHIME.strikes) {
+    // 最後一下的餘韻播完後收尾
+    chimeStopTimer = setTimeout(stopChime, (CHIME.decaySeconds + 0.5) * 1000);
+    return;
+  }
   chimeTimer = setTimeout(strikeChime, randomBetween(CHIME.intervalMinSeconds, CHIME.intervalMaxSeconds) * 1000);
 }
 
@@ -231,12 +240,15 @@ function playChime() {
     audioCtx.resume?.().catch(() => {});
     const master = audioCtx.createGain(); // 由小聲慢慢變大聲
     const now = audioCtx.currentTime;
-    master.gain.setValueAtTime(0, now);
-    master.gain.linearRampToValueAtTime(CHIME.volume, now + CHIME.fadeInSeconds);
+    // 這一小段的音量從 startVolumeRatio 慢慢變大到 volume（時間約為敲擊總長）
+    const phraseSeconds = CHIME.strikes * (CHIME.intervalMinSeconds + CHIME.intervalMaxSeconds) / 2;
+    master.gain.setValueAtTime(CHIME.volume * CHIME.startVolumeRatio, now);
+    master.gain.linearRampToValueAtTime(CHIME.volume, now + phraseSeconds);
     master.connect(audioCtx.destination);
     chime = { master };
+    chimeCount = 0;
+    lastChimeNote = -1;
     strikeChime();
-    chimeStopTimer = setTimeout(stopChime, CHIME.autoStopSeconds * 1000);
   } catch (err) {
     if (isDev) console.warn('S7：風鈴聲播放失敗', err);
   }
@@ -337,7 +349,7 @@ function timeUp() {
   $('breath-guide').hidden = true;
   $('breath-done').hidden = false;
   const dim = $('breath-dim');
-  dim.style.transitionDuration = `${CHIME.fadeInSeconds}s`;
+  dim.style.transitionDuration = `${CHIME.brightenSeconds}s`;
   dim.style.opacity = '0';
   if (getSoundOn()) {
     playChime();
