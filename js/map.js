@@ -164,12 +164,12 @@ function lookForTree(tree) {
   const category = tree.recommendable === false || tree.hazard === 'high' ? 'high'
     : tree.hazard === 'low' ? 'low' : 'normal';
   const footprint = footprints.has(tree.id);
-  let icon = category;
-  if (tree.id === recommendedId) icon = 'recommend';
-  else if (footprint) icon = null;
+  // 推薦中的樹維持推薦圖示；其他樹用分類樹圖，老樹疊鬍子、抱過的疊愛心
+  const icon = tree.id === recommendedId ? 'recommend' : category;
+  const overlay = icon !== 'recommend';
 
   return {
-    look: { icon, beard: Boolean(tree.protected) && icon !== null && icon !== 'recommend' },
+    look: { icon, beard: Boolean(tree.protected) && overlay, heart: footprint && overlay },
     circle: footprint ? FOOTPRINT_STYLE : dotStyle(category),
   };
 }

@@ -39,6 +39,8 @@ const ICONS = {
   recommend: { file: 'tree-recommend', anchor: [0.43, 0.90], opacity: 1,   size: 'recommend' },
   // 受保護老樹的鬍子：疊在分類樹圖上，同尺寸、同定位點
   beard:     { file: 'tree-protected', anchor: TRUNK,        opacity: 1,   size: 'normal' },
+  // 足跡（抱過的樹）的愛心：疊在分類樹圖上，同尺寸、同定位點
+  heart:     { file: 'tree-footprint', anchor: TRUNK,        opacity: 1,   size: 'normal' },
 };
 
 // 點擊範圍（圖寬高的比例）：涵蓋整棵樹，不含左右透明邊
@@ -79,8 +81,8 @@ function sprite(key, size) {
 }
 
 /* ===== 樹點圖層 ===== */
-// options.look = { icon: 'normal'|'low'|'high'|'recommend'|null, beard: boolean }
-// icon 為 null（足跡）、縮放 16 或圖片沒載到時，照一般 circleMarker 畫圓點
+// options.look = { icon: 'normal'|'low'|'high'|'recommend', beard: boolean, heart: boolean }
+// 縮放 16 或圖片沒載到時，照一般 circleMarker 畫圓點（足跡為黃色圓點）
 export const TreeMarker = L.CircleMarker.extend({
   // 圖示在畫布上的左上角與邊長；畫圓點時回傳 null
   _iconRect() {
@@ -108,7 +110,7 @@ export const TreeMarker = L.CircleMarker.extend({
       return;
     }
     if (!this._renderer._drawing || this._empty()) return;
-    const { icon, beard } = this.options.look;
+    const { icon, beard, heart } = this.options.look;
     const ctx = this._renderer._ctx;
     const draw = (key) => {
       ctx.globalAlpha = ICONS[key].opacity;
@@ -116,7 +118,9 @@ export const TreeMarker = L.CircleMarker.extend({
     };
     ctx.save();
     draw(icon);
+    // 依序畫：樹圖、鬍子、愛心
     if (beard && images.beard) draw('beard');
+    if (heart && images.heart) draw('heart');
     ctx.restore();
   },
 
