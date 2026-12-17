@@ -124,6 +124,26 @@ export const END_TEXT = {
   submit: '送出',
 };
 
+// 選單、抱樹日記（S9）、關於
+export const MENU_TEXT = {
+  button: '選單',
+  title: '選單',
+  close: '關閉',
+  back: '返回',
+  diary: '抱樹日記',
+  soundOn: '提醒聲：開',
+  soundOff: '提醒聲：關',
+  about: '關於與資料來源',
+  diaryTitle: '抱樹日記',
+  diaryNote: '將日記存在本瀏覽器，無痕模式則不會保留。',
+  diaryEmpty: '還沒有紀錄。走到一棵樹旁邊，抱一抱吧。',
+  aboutTitle: '關於與資料來源',
+  aboutLines: [
+    '資料來源：國立臺灣大學樹語系統',
+    '© OpenStreetMap contributors © CARTO',
+  ],
+};
+
 // 預設 tag（SPEC 第 10 節）；存的時候不含 #，顯示時才加
 export const HUG_TAGS = [
   '很安靜', '樹皮摸起來很舒服', '有樹的香味', '適合背靠著', '有遮蔭',

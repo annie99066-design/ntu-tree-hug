@@ -3,6 +3,7 @@ import { initMap } from './map.js';
 import { loadImages, showLoading, hideLoading } from './loading.js';
 import { preloadHugImages } from './hug.js';
 import { flushPending } from './api.js';
+import './menu.js';
 
 // 網址加上 ?dev 可跳過開場動畫（只供開發測試）
 const isDev = new URLSearchParams(location.search).has('dev');

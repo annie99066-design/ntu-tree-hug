@@ -30,6 +30,9 @@
   <section id="s4" class="screen" hidden>
     <div id="map"></div>
 
+    <!-- 選單按鈕（右上角） -->
+    <button type="button" id="btn-menu" class="menu-btn"></button>
+
     <!-- 上方提示列：定位提示、離三區太遠提示 -->
     <div id="map-hint" class="map-hint" hidden></div>
 
@@ -155,6 +158,34 @@
       <input type="text" id="end-note" class="end-note" maxlength="30" autocomplete="off">
       <button type="button" id="btn-end-submit" class="end-submit"></button>
     </div>
+  </section>
+
+  <!-- 選單、S9 抱樹日記、關於（蓋在地圖上面；返回手勢逐層關閉） -->
+  <section id="menu" class="screen menu-screen" hidden>
+    <div class="menu-panel">
+      <h2 id="menu-title"></h2>
+      <button type="button" id="menu-diary"></button>
+      <button type="button" id="menu-sound"></button>
+      <button type="button" id="menu-about"></button>
+      <button type="button" id="menu-close" class="btn-ghost"></button>
+    </div>
+  </section>
+
+  <section id="s9" class="screen menu-screen menu-page" hidden>
+    <header class="menu-header">
+      <button type="button" id="diary-back" class="menu-back"></button>
+      <h2 id="diary-title"></h2>
+    </header>
+    <p id="diary-note" class="menu-note"></p>
+    <div id="diary-list" class="diary-list"></div>
+  </section>
+
+  <section id="about" class="screen menu-screen menu-page" hidden>
+    <header class="menu-header">
+      <button type="button" id="about-back" class="menu-back"></button>
+      <h2 id="about-title"></h2>
+    </header>
+    <div id="about-lines" class="about-lines"></div>
   </section>
 
 </div>

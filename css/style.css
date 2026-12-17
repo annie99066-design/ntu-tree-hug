@@ -28,6 +28,16 @@ html, body {
   }
 }
 
+:root {
+  /* 右上角選單按鈕；之後統一美編再調 */
+  --menu-btn-top: 12px;
+  --menu-btn-right: 12px;
+  --menu-btn-w: 56px;
+  --menu-bg: #ebf1e4;
+  --menu-text: #536a4d;
+  --menu-item-bg: #fff;
+}
+
 .screen {
   position: absolute;
   inset: 0;
@@ -107,7 +117,7 @@ html, body {
   position: absolute;
   top: calc(12px + env(safe-area-inset-top));
   left: 12px;
-  right: 12px;
+  right: calc(var(--menu-btn-right) + var(--menu-btn-w) + 8px); /* 讓出右上角選單按鈕 */
   z-index: 1000;
   padding: 10px 14px;
   border-radius: 12px;
@@ -809,3 +819,58 @@ button.active { background: #4f7a3d; }
   border-radius: 40px;
   background: var(--end-btn-bg);
 }
+
+/* ===== 選單、S9 抱樹日記、關於（樣式先簡單，統一美編時再調） ===== */
+.menu-btn {
+  position: absolute;
+  top: calc(var(--menu-btn-top) + env(safe-area-inset-top));
+  right: var(--menu-btn-right);
+  width: var(--menu-btn-w);
+  z-index: 1000;
+  padding: 9px 0;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--menu-text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+.menu-screen {
+  z-index: 2400; /* 蓋過 S5～S8 */
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--menu-text);
+}
+.menu-panel {
+  margin: calc(60px + env(safe-area-inset-top)) 24px 0;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--menu-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.menu-panel h2 { margin: 0 0 4px; font-size: 18px; }
+.menu-page {
+  background: var(--menu-bg);
+  overflow-y: auto;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.menu-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 6px;
+}
+.menu-header h2 { margin: 0; font-size: 20px; }
+.menu-note { margin: 0; padding: 4px 20px 10px; font-size: 12px; opacity: 0.75; }
+.diary-list { padding: 0 16px 24px; }
+.diary-empty { padding: 32px 8px; text-align: center; font-size: 15px; }
+.diary-date { margin: 16px 0 6px; font-size: 15px; font-weight: bold; }
+.diary-item {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--menu-item-bg);
+}
+.diary-tree { font-size: 16px; font-weight: bold; }
+.diary-zone { margin-left: 8px; font-size: 12px; opacity: 0.7; }
+.diary-phrase { margin: 4px 0 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+.about-lines { padding: 12px 20px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+.about-lines p { margin: 0; }
