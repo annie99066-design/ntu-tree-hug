@@ -262,7 +262,9 @@ export function createSharePanel({ closeLabel, onClose }) {
     const current = file;
     // 網址放在 text，不傳 url 欄位（避免 LINE 等 App 只留連結、不留圖片）
     const data = { files: [current], text: SHARE_TEXT.text(entry.name) };
-    if (navigator.canShare && navigator.canShare(data)) {
+    // 電腦（主要輸入不是觸控）直接下載：Windows 分享視窗接電腦版 LINE 不穩
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    if (isTouch && navigator.canShare && navigator.canShare(data)) {
       navigator.share(data).catch((err) => {
         if (err?.name !== 'AbortError') downloadFile(current); // 使用者取消不算錯誤
       });

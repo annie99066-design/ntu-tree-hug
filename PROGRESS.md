@@ -184,7 +184,7 @@
   - 網址 SITE_URL 與文案 SHARE_TEXT 在 content.js
   - S8：按「送出」先存（日記多存 tags）再顯示預覽（分享／回地圖／「放上我的短語」預設不勾）；填寫中按返回手勢＝送出並直接回地圖；預覽中按返回手勢＝回地圖
   - 日記每筆有「分享」→ #share 預覽（自己的勾選、分享、關閉）；返回手勢回日記；舊紀錄沒有 tags 就不畫
-  - iPhone：預覽畫好、勾選切換時就先 toBlob，按分享時立刻 navigator.share；網址放 text、不傳 url 欄位；不支援分享檔案或非取消的失敗 → 下載 PNG
+  - iPhone：預覽畫好、勾選切換時就先 toBlob，按分享時立刻 navigator.share；網址放 text、不傳 url 欄位；電腦（pointer: coarse 為否）一律直接下載 PNG（Windows 分享視窗接電腦版 LINE 實測沒反應）；手機不支援分享檔案或非取消的失敗 → 下載 PNG
 - [ ] F2 說明、F3 臂展
 - [ ] F1 開場動畫
 - [ ] 12/17 晚上：止損檢查
