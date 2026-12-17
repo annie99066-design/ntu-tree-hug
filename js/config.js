@@ -15,5 +15,5 @@ export const CARTO_API_KEY = IS_LOCAL ? CARTO_KEYS.local : CARTO_KEYS.production
 // Supabase：用 publishable key（sb_publishable_ 開頭，可公開；權限由 RLS 限制）
 // 不要放 secret／service_role key
 // 兩個都還沒填時，網頁當作連不上：隱藏次數與 tag，紀錄先存本機
-export const SUPABASE_URL = '';  // 例：https://xxxx.supabase.co
-export const SUPABASE_KEY = '';  // 例：sb_publishable_xxxx
+export const SUPABASE_URL = 'https://dkihlnvjvjkzzmetgwuu.supabase.co';  // 例：https://xxxx.supabase.co
+export const SUPABASE_KEY = 'sb_publishable_ljf5czzrCeNvmHMIzFZPJw_2-g038n7';  // 例：sb_publishable_xxxx

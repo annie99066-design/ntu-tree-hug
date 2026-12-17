@@ -45,7 +45,8 @@ export const TREE_TEXT = {
   girth: (cm) => `${cm} cm`,
   people: (n) => `約 ${n} 人`,
   distance: (m) => `約 ${m} m`,
-  hugCount: (n) => `已有 ${n} 人抱過`,
+  // 1 的時候單數，其他用複數
+  hugCount: (n) => (n === 1 ? '1 hug confirmed' : `${n} hugs received`),
 
   highTitle: '只可遠觀焉',
   // 高級避雷的原因：依 trees.json 的 hazard_type
