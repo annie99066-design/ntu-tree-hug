@@ -23,7 +23,8 @@ const BASEMAP = {
 };
 
 // 樹圖示的尺寸、定位點、不透明度、分類圓點顏色在 tree-icons.js；這裡只有足跡圓點
-const FOOTPRINT_STYLE = { radius: 6, stroke: true, fillColor: '#d9a441', fillOpacity: 0.9, color: '#a87a22', weight: 1.5, opacity: 1 };
+// 足跡圓點（愛心圖沒載到時才用）：粉色，取愛心的顏色
+const FOOTPRINT_STYLE = { radius: 6, stroke: true, fillColor: '#de8eaa', fillOpacity: 0.9, color: '#b8668a', weight: 1.5, opacity: 1 };
 
 // 推薦樹正下方的距離文字（樣式在 style.css 的 .recommend-distance）
 // iconAnchor 的 y 為負值＝往下移；定位點在樹幹底部，位移量跟著推薦圖示大小

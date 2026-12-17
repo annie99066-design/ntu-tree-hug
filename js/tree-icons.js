@@ -104,7 +104,7 @@ function heartDotSprite() {
 
 /* ===== 樹點圖層 ===== */
 // options.look = { icon: 'normal'|'low'|'high'|'recommend', beard: boolean, heart: boolean }
-// 縮放 16 或圖片沒載到時，照一般 circleMarker 畫圓點；縮放 16 的足跡只畫小愛心（愛心圖沒載到時為黃色圓點）
+// 縮放 16 或圖片沒載到時，照一般 circleMarker 畫圓點；縮放 16 的足跡只畫小愛心（愛心圖沒載到時為粉色圓點）
 export const TreeMarker = L.CircleMarker.extend({
   // 圖示在畫布上的左上角與邊長；畫圓點時回傳 null
   // heartOnly：縮放 16 的足跡，只畫小愛心（中心對準樹的位置）
