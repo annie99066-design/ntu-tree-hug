@@ -431,9 +431,22 @@ button.active { background: var(--btn-active-bg); }
   background: radial-gradient(ellipse at 45% 35%, rgba(0, 0, 0, 0) 30%, rgba(18, 10, 46, var(--night-vignette-alpha)) 100%);
 }
 
-/* 夜晚螢火蟲：map.js 放在地圖的 fireflies 圖層、綁經緯度；大小固定像素，不擋點擊 */
-.firefly-pane, .firefly-pane * { pointer-events: none !important; }
-.firefly { background: none; border: none; }
+/* 夜晚螢火蟲：滿版一層，疊在地圖上、控制列下；map.js 依經緯度擺位置（translate3d），大小固定像素，不擋點擊 */
+.fireflies {
+  position: absolute;
+  inset: 0;
+  z-index: 950;
+  overflow: hidden;
+  pointer-events: none;
+}
+.firefly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+/* 點兩下／按鈕縮放時滑到新位置（時間與曲線同 Leaflet 縮放動畫，map.js 的 FIREFLY.zoomAnimMs） */
+.fireflies.zooming .firefly { transition: transform var(--firefly-zoom-ms, 0.25s) cubic-bezier(0, 0, 0.25, 1); }
 .firefly-fade {
   position: absolute;
   left: calc(var(--firefly-size) / -2);

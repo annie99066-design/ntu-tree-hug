@@ -46,17 +46,18 @@ const ME_ICON = {
   iconAnchor: [Math.round(ME_SIZE * 0.52), Math.round(ME_SIZE * 0.77)],
 };
 
-// 夜晚螢火蟲：綁經緯度、跟著地圖移動，在畫面內的樹附近產生（顏色、大小、光暈在 style.css 的 --firefly-*）
+// 夜晚螢火蟲：滿版分散在地圖畫面上，跟著地圖拖動與縮放；移出邊界的從另一側繞回（顏色、大小、光暈在 style.css 的 --firefly-*）
 const FIREFLY = {
-  minCount: 10,       // 拖動或縮放結束後，畫面內補到 minCount～maxCount 之間的隨機數
-  maxCount: 15,
-  nearTreeM: 4,       // 離樹多遠以內（公尺）
+  minCount: 15,       // 數量依畫面面積換算，限制在 minCount～maxCount
+  maxCount: 20,
+  perArea: 17 / (390 * 844), // 密度：約手機畫面 390×844 有 17 顆
   periodS: 3.2,       // 閃爍週期（秒）
   periodJitter: 0.25, // 每顆週期 ±25%，各自錯開
-  fadeMs: 800,        // 新的淡入、畫面外的淡出
+  fadeMs: 800,        // 新的淡入、多出來的淡出
   driftX: 4,          // 相對所在位置：左右漂移 ±px
   driftY: 6,          // 往上漂移 0 ～ px
-  paneZ: 450,         // 圖層：樹（400）之上、「我」與推薦樹（600）之下
+  edgePx: 12,         // 超出畫面邊界多少 px 才繞到另一側
+  zoomAnimMs: 250,    // 和 Leaflet 縮放動畫時間相同（點兩下、按鈕縮放）
 };
 // 推薦樹微光（--glow-*）、安全提醒
 const NIGHT_TIP_MS = 4000;  // 安全提醒顯示多久（不含淡入淡出）
@@ -89,7 +90,9 @@ let baseLayer = null;
 let tintBox = null;      // 夜晚疊色方塊（跟著畫面，不跟著地圖移動）
 let glowMarker = null;   // 夜晚推薦樹微光
 let nightTipShown = false; // 每次開啟網頁只出現一次
-let fireflies = [];        // 目前地圖上的螢火蟲 marker
+let fireflies = [];        // 目前畫面上的螢火蟲 { ll: 經緯度, el: 元素 }
+let fireflyZoomFrom = null; // 縮放開始時的畫面範圍（縮小後用來補邊緣）
+let fireflyAnimating = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -310,11 +313,12 @@ function setupNight() {
   placeTint();
 
   map.on('zoomend', placeGlow);
-  const fireflyPane = map.createPane('fireflies');
-  fireflyPane.style.zIndex = FIREFLY.paneZ;
-  fireflyPane.classList.add('firefly-pane', 'night-only');
-  map.on('moveend', refreshFireflies); // 拖動、縮放結束都會觸發
-  refreshFireflies();
+  // 螢火蟲：拖動與雙指縮放時每一格更新位置；點兩下／按鈕縮放用動畫滑到目標位置
+  map.on('move zoom resize', placeFireflies);
+  map.on('zoomstart', () => { fireflyZoomFrom = map.getBounds(); });
+  map.on('zoomanim', animateFireflies);
+  map.on('zoomend', onFireflyZoomEnd);
+  resetFireflies();
   $('night-tip-text').textContent = NIGHT_TEXT.tip;
   $('night-tip-en').textContent = NIGHT_TEXT.tipEn;
   showNightTip();
@@ -359,66 +363,111 @@ function placeGlow() {
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
-// 一顆螢火蟲：外層淡入淡出、內層閃爍與漂移（Leaflet 用最外層的 transform 定位，動畫不放在那層）
-function makeFirefly(latlng) {
+// 目前畫面該有幾顆（依面積）
+function fireflyTarget() {
+  const size = map.getSize();
+  return Math.max(FIREFLY.minCount, Math.min(FIREFLY.maxCount, Math.round(size.x * size.y * FIREFLY.perArea)));
+}
+
+// 一顆螢火蟲：外層由程式擺位置（translate3d），中層淡入淡出，內層閃爍與漂移
+function addFirefly(point) {
   const period = FIREFLY.periodS * rand(1 - FIREFLY.periodJitter, 1 + FIREFLY.periodJitter);
-  const style = [
+  const el = document.createElement('div');
+  el.className = 'firefly';
+  el.innerHTML = `<span class="firefly-fade" style="transition-duration:${FIREFLY.fadeMs}ms"><span class="firefly-dot" style="${[
     `--dx:${rand(-FIREFLY.driftX, FIREFLY.driftX).toFixed(1)}px`,
     `--dy:${(-rand(0, FIREFLY.driftY)).toFixed(1)}px`,
     `animation-duration:${period.toFixed(2)}s`,
     `animation-delay:${(-rand(0, period * 2)).toFixed(2)}s`,
-  ].join(';');
-  const marker = L.marker(latlng, {
-    pane: 'fireflies',
-    interactive: false,
-    keyboard: false,
-    icon: L.divIcon({
-      className: 'firefly',
-      html: `<span class="firefly-fade" style="transition-duration:${FIREFLY.fadeMs}ms"><span class="firefly-dot" style="${style}"></span></span>`,
-      iconSize: [0, 0],
-    }),
-  }).addTo(map);
+  ].join(';')}"></span></span>`;
+  el.style.transform = `translate3d(${point.x}px, ${point.y}px, 0)`;
+  $('fireflies').append(el);
   // 下一格再加 show，淡入才有效果
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    marker.getElement()?.firstChild?.classList.add('show');
-  }));
-  return marker;
+  requestAnimationFrame(() => requestAnimationFrame(() => el.firstChild.classList.add('show')));
+  fireflies.push({ ll: map.containerPointToLatLng(point), el });
 }
 
-function fadeOutFirefly(marker) {
-  marker.getElement()?.firstChild?.classList.remove('show');
-  setTimeout(() => marker.remove(), FIREFLY.fadeMs);
+function fadeOutFirefly(f) {
+  f.el.firstChild.classList.remove('show');
+  setTimeout(() => f.el.remove(), FIREFLY.fadeMs);
 }
 
-// 拖動或縮放結束：畫面外的淡出移除，畫面內補到 minCount～maxCount 顆（在畫面內的樹附近）
-function refreshFireflies() {
-  if (!map) return;
-  if (!isNight()) {
-    fireflies.forEach((m) => m.remove());
-    fireflies = [];
-    return;
-  }
-  const bounds = map.getBounds();
-  const keep = [];
-  fireflies.forEach((m) => {
-    if (bounds.contains(m.getLatLng())) keep.push(m);
-    else fadeOutFirefly(m);
+// 清掉全部，夜晚時重新撒滿整個畫面
+function resetFireflies() {
+  fireflies.forEach((f) => f.el.remove());
+  fireflies = [];
+  if (!map || !isNight()) return;
+  const size = map.getSize();
+  const n = fireflyTarget();
+  for (let i = 0; i < n; i++) addFirefly(L.point(rand(0, size.x), rand(0, size.y)));
+}
+
+// 依經緯度擺到畫面上；超出邊界的從另一側繞回（改它的經緯度）
+function placeFireflies() {
+  if (fireflyAnimating || fireflies.length === 0) return;
+  const size = map.getSize();
+  const m = FIREFLY.edgePx;
+  const w = size.x + m * 2;
+  const h = size.y + m * 2;
+  fireflies.forEach((f) => {
+    const p = map.latLngToContainerPoint(f.ll);
+    const x = ((((p.x + m) % w) + w) % w) - m;
+    const y = ((((p.y + m) % h) + h) % h) - m;
+    if (x !== p.x || y !== p.y) f.ll = map.containerPointToLatLng([x, y]);
+    f.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   });
-  fireflies = keep;
+}
 
-  const target = Math.round(rand(FIREFLY.minCount, FIREFLY.maxCount));
-  const need = target - fireflies.length;
-  if (need <= 0) return;
-  const visible = trees.filter((t) => bounds.contains([t.lat, t.lng]));
-  if (visible.length === 0) return;
-  for (let i = 0; i < need; i++) {
-    const tree = visible[Math.floor(Math.random() * visible.length)];
-    // 在樹周圍 nearTreeM 公尺內隨機一點（1 度緯度約 111,320 m）
-    const r = Math.sqrt(Math.random()) * FIREFLY.nearTreeM;
-    const a = Math.random() * Math.PI * 2;
-    const dLat = (r * Math.sin(a)) / 111320;
-    const dLng = (r * Math.cos(a)) / (111320 * Math.cos((tree.lat * Math.PI) / 180));
-    fireflies.push(makeFirefly([tree.lat + dLat, tree.lng + dLng]));
+// 點兩下／按鈕縮放：算出縮放後的位置，用同樣時間滑過去（以縮放中心散開或聚攏）
+function animateFireflies(e) {
+  if (fireflies.length === 0) return;
+  fireflyAnimating = true;
+  const half = map.getSize().divideBy(2);
+  const center = map.project(e.center, e.zoom);
+  $('fireflies').style.setProperty('--firefly-zoom-ms', `${FIREFLY.zoomAnimMs}ms`);
+  $('fireflies').classList.add('zooming');
+  fireflies.forEach((f) => {
+    const p = map.project(f.ll, e.zoom).subtract(center).add(half);
+    f.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+  });
+}
+
+// 縮放結束：放大時散出去的繞回來；縮小時原本的聚在中間，邊緣補新的、中間多的淡出，維持平均分布
+function onFireflyZoomEnd() {
+  fireflyAnimating = false;
+  $('fireflies').classList.remove('zooming');
+  if (!isNight()) return;
+  placeFireflies();
+  const from = fireflyZoomFrom;
+  fireflyZoomFrom = null;
+  const size = map.getSize();
+  const target = fireflyTarget();
+  if (!from) return;
+  // 縮放前的畫面在現在畫面中的位置
+  const a = map.latLngToContainerPoint(from.getNorthWest());
+  const b = map.latLngToContainerPoint(from.getSouthEast());
+  const ratio = Math.min(1, Math.max(0, ((b.x - a.x) * (b.y - a.y)) / (size.x * size.y)));
+  if (ratio >= 0.98) return; // 放大或幾乎沒變：繞回就夠了
+  const inside = (p) => p.x >= a.x && p.x <= b.x && p.y >= a.y && p.y <= b.y;
+  // 中間只留「面積比例 × 目標數」顆
+  const keepInside = Math.round(target * ratio);
+  const old = fireflies.slice().sort(() => Math.random() - 0.5);
+  fireflies = [];
+  let kept = 0;
+  old.forEach((f) => {
+    if (inside(map.latLngToContainerPoint(f.ll)) && kept < keepInside) {
+      fireflies.push(f);
+      kept += 1;
+    } else {
+      fadeOutFirefly(f);
+    }
+  });
+  // 邊緣（縮放前畫面以外）補到目標數
+  let tries = 0;
+  while (fireflies.length < target && tries < 500) {
+    tries += 1;
+    const p = L.point(rand(0, size.x), rand(0, size.y));
+    if (!inside(p)) addFirefly(p);
   }
 }
 
@@ -444,7 +493,7 @@ function refreshAllTrees() {
 function onThemeChange() {
   baseLayer?.setUrl(BASEMAP.url[isNight() ? 'night' : 'day']);
   refreshAllTrees();
-  refreshFireflies();
+  resetFireflies();
   showNightTip();
 }
 
