@@ -3,12 +3,14 @@
 
 /* ===== 尺寸與圖片設定（要調整只改這一區） ===== */
 
-// 各縮放層級的顯示寬高（px）；normal 為 null＝一般樹（含避雷、老樹）改畫圓點
+// 各縮放層級的顯示寬高（px）；normal 為 null＝一般樹（含避雷、老樹）改畫色點
+// 縮放 17（預設）樹縮小一些避免擠成一團；縮放 16（最遠）才改成色點
+// 推薦樹：放大時約一般樹的 4 倍，縮小時約 2.5 倍（避免蓋住周圍的樹）
 export const ICON_SIZES = {
-  16: { normal: null, recommend: 48 },
-  17: { normal: 18, recommend: 72 },
-  18: { normal: 28, recommend: 96 },
-  19: { normal: 38, recommend: 112 },
+  16: { normal: null, recommend: 36 },
+  17: { normal: 14, recommend: 36 },
+  18: { normal: 28, recommend: 112 },
+  19: { normal: 38, recommend: 152 },
 };
 
 // 一般、低級避雷、高級避雷／不推薦名單的不透明度（樹圖和圓點相同）

@@ -6,6 +6,7 @@ import { openTreeScreen } from './hug.js';
 import { CARTO_API_KEY } from './config.js';
 import { TreeMarker, loadTreeIcons, iconSize, dotStyle, clearIconCache } from './tree-icons.js';
 import { isNight } from './theme.js';
+import { initClouds } from './clouds.js';
 
 /* ===== 風格設定（之後換手繪風格時只改這一區） ===== */
 
@@ -94,6 +95,7 @@ let nightTipShown = false; // 每次開啟網頁只出現一次
 let fireflies = [];        // 目前畫面上的螢火蟲 { ll: 經緯度, el: 元素 }
 let fireflyZoomFrom = null; // 縮放開始時的畫面範圍（縮小後用來補邊緣）
 let fireflyAnimating = false;
+let northToSouth = [];     // 樹依緯度由北到南排序（疊放順序用）
 
 const $ = (id) => document.getElementById(id);
 
@@ -150,6 +152,7 @@ export async function initMap() {
   map.on('click', onMapClick);
   map.on('zoomend', placeDistance);
   setupNight();
+  initClouds(map, $('clouds')); // 白天雲朵（夜晚由 CSS 隱藏）
   startGps();
 }
 
@@ -207,8 +210,9 @@ function lookForTree(tree) {
 }
 
 function addTrees() {
-  // 由北往南畫，南邊的樹蓋在北邊的樹上面
-  [...trees].sort((a, b) => b.lat - a.lat).forEach((tree) => {
+  // 疊放順序依緯度：由北往南畫，越南邊的樹越在上層；推薦樹永遠最上層（「我」是 DOM 圖層，本來就在樹上面）
+  northToSouth = [...trees].sort((a, b) => b.lat - a.lat);
+  northToSouth.forEach((tree) => {
     const { look, circle } = lookForTree(tree);
     const marker = new TreeMarker([tree.lat, tree.lng], {
       ...circle,
@@ -218,6 +222,12 @@ function addTrees() {
     marker.on('click', () => onTreeSelected(tree));
     markerById.set(tree.id, marker);
   });
+}
+
+// 推薦樹換了：整批依緯度重排，再把推薦樹放到最上面（不然上一棵推薦樹會一直留在上層）
+function sortTreeLayers() {
+  northToSouth.forEach((t) => markerById.get(t.id)?.bringToFront());
+  if (recommendedId) markerById.get(recommendedId)?.bringToFront();
 }
 
 function refreshTreeStyle(id) {
@@ -243,11 +253,12 @@ export function highlightRecommended(tree, distanceM, options = {}) {
   if (!tree) {
     distanceMarker?.remove();
     distanceMarker = null;
+    sortTreeLayers();
     placeGlow();
     return;
   }
   refreshTreeStyle(tree.id);
-  markerById.get(tree.id)?.bringToFront();
+  sortTreeLayers();
   placeGlow();
   if (options.zoom) {
     map.setView([tree.lat, tree.lng], Math.min(MAP_LIMITS.maxZoom, Math.max(map.getZoom(), FOCUS_ZOOM)));

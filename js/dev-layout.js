@@ -342,6 +342,12 @@ export function initLayoutPanel(screen) {
  * 夜晚樹顏色改了會通知 map.js 重畫樹（nightsettingschange 事件）
  */
 const NIGHT_CONTROLS = [
+  { group: '白天底圖調色' },
+  { name: '--day-tile-sepia', label: '褐色 sepia', min: 0, max: 1, step: 0.01, unit: '' },
+  { name: '--day-tile-hue', label: '色相 hue-rotate', min: -90, max: 90, step: 1, unit: 'deg' },
+  { name: '--day-tile-saturate', label: '飽和度 saturate', min: 0, max: 2, step: 0.01, unit: '' },
+  { name: '--day-tile-brightness', label: '亮度 brightness', min: 0.7, max: 1.3, step: 0.01, unit: '' },
+  { name: '--day-tile-contrast', label: '對比 contrast', min: 0.6, max: 1.4, step: 0.01, unit: '' },
   { group: '夜晚樹圖示' },
   color('--night-tree-normal', '一般'),
   color('--night-tree-low', '低級避雷'),
@@ -364,7 +370,7 @@ export function initNightPanel() {
   panel.style.top = 'auto';
   panel.style.bottom = '150px';
   panel.innerHTML = `
-    <header><b>夜晚與紙紋（S4）</b><button type="button" data-act="fold">收合</button></header>
+    <header><b>地圖調整（S4）</b><button type="button" data-act="fold">收合</button></header>
     <div class="body">
       <div class="row-btns">
         <button type="button" data-act="theme">切換白天／夜晚</button>

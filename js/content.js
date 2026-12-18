@@ -67,9 +67,9 @@ export const MAP_ATTRIBUTION =
   + ' © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
 
 export const MAP_TEXT = {
-  btnGps: '用 GPS 定位',
-  btnTap: '點地圖選位置',
-  btnLandmark: '從地標選',
+  btnGps: 'GPS 定位',
+  btnTap: '點地圖',
+  btnLandmark: '選地標',
   landmarkClose: '取消',
   solitude: '獨處模式',
   btnNext: '換一棵',
