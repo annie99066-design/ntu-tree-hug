@@ -62,10 +62,8 @@
   --firefly-glow: 0 0 10px 3px #ffe27a;
   --firefly-period: 3.2s;
 
-  /* 夜晚房間、擁抱樹共用的濾鏡與藍紫疊色 */
+  /* 夜晚擁抱樹（S5、S6）的濾鏡 */
   --night-img-filter: brightness(0.6) contrast(1.25) saturate(0.55) hue-rotate(35deg);
-  --night-img-tint: #5b4f96;
-  --night-img-tint-opacity: 0.5;
 }
 
 [data-theme="night"] {
@@ -95,7 +93,6 @@
   --landmark-text: #efe8c8;
   --landmark-halo: rgba(18, 10, 46, 0.9);
   --zone-fill: #8a7fd0;
-  --intro-bg: #17132f;
   --paper-opacity: var(--paper-opacity-night);
   color-scheme: dark;
 }
@@ -178,17 +175,7 @@ html, body {
   background: var(--intro-bg);
   overflow: hidden;
 }
-/* 夜晚：房間套擁抱樹同款濾鏡，上面疊藍紫（只蓋房間，不蓋小人與葉子） */
-[data-theme="night"] #intro-room,
-[data-theme="night"] #loading-room { filter: var(--night-img-filter); }
-.intro-night-tint {
-  position: absolute;
-  inset: 0;
-  background: var(--night-img-tint);
-  mix-blend-mode: color;
-  opacity: var(--night-img-tint-opacity);
-  pointer-events: none;
-}
+/* 開場動畫與載入畫面：夜晚也維持原圖，不套濾鏡與疊色（使用者決定） */
 .intro-stage {
   position: absolute;
   left: 50%;

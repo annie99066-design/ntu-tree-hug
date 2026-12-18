@@ -32,7 +32,8 @@
   - 夜晚地圖（map.js）：圖磚 voyager_nolabels ↔ dark_nolabels（setUrl）；疊色是自訂 pane nightTint（z 250，夾在底圖與樹之間，pane 本身做 color 混合）；暗角 .map-vignette、螢火蟲 #fireflies（數量、漂移在 map.js 的 FIREFLY）；推薦樹微光＝推薦樹上疊一張同圖的 DOM marker，CSS drop-shadow 來回
   - 夜晚樹圖示（tree-icons.js）：一般／低級／高級在 canvas 依原圖亮度換成 --night-tree-*（亮度第 95 百分位＝目標色，線條維持深色）；推薦樹、鬍子、愛心維持原色；用 file:// 開啟會讀不到像素而退回原圖（用 Live Server）
   - 夜間安全提醒：夜晚第一次看到地圖淡入、4 秒後淡出（map.js NIGHT_TIP_MS），每次開網頁一次
-  - 開場房間、載入畫面房間、S5／S6 的樹：夜晚套 --night-img-filter；開場房間上疊 .intro-night-tint（藍紫 color 混合，不蓋小人）；筆記本夜晚深色紙 #26204f
+  - S5／S6 的樹：夜晚套 --night-img-filter；筆記本夜晚深色紙 #26204f
+  - 12/18 使用者決定：開場動畫與載入畫面夜晚也維持原圖（不套濾鏡、疊色，底色維持 #3C3C3C）
   - 紙紋：.paper-texture 疊在 #app 最上層（multiply，--paper-opacity-day／-night）
   - ?layout：地圖畫面多一個「夜晚與紙紋（S4）」視窗：夜晚樹三色、樹不透明度、疊色不透明度、暗角強度、紙紋白天／夜晚不透明度；「切換白天／夜晚」只在本次測試；按「複製」把 :root 數值貼回 style.css
   - 分享圖卡 PNG 維持白天配色（使用者同意）
