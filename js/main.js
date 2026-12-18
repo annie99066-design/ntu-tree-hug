@@ -10,8 +10,10 @@ import { startGuideFlow } from './guide.js';
 import { initPaperButtons } from './paper.js';
 import './menu.js';
 import './puck.js';
+import { initForest } from './forest.js';
 
 initTheme();
+initForest(); // 森林背景音：第一次點擊後才開始
 
 // 開發用：?layout 時加開「夜晚與紙紋」調整視窗（地圖畫面用）
 if (new URLSearchParams(location.search).has('layout')) {

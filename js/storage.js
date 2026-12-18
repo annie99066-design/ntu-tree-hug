@@ -5,6 +5,7 @@ const KEYS = {
   armSpan: 'hug_armspan',        // 臂展（cm）
   sound: 'hug_sound',            // 提醒聲開關：'0'＝關，其他＝開
   ambient: 'hug_ambient',        // 背景聲開關（F8 調息期間）：'0'＝關，其他＝開
+  forest: 'hug_forest',          // 森林背景音開關（F12，全站）：'0'＝關，其他＝開
   diary: 'hug_diary',           // 抱樹日記
   pending: 'hug_pending',        // 尚未送到 Supabase 的擁抱紀錄
   seenGuide: 'hug_seen_guide',   // 是否看過 S2 說明：'1'＝看過（第一次流程走到 S4 時才寫入）
@@ -69,6 +70,15 @@ export function setArmSpan(value) {
   const n = normalizeArmSpan(value);
   if (n !== null) localStorage.setItem(KEYS.armSpan, String(n));
   return n;
+}
+
+// 森林背景音（F12）：預設開
+export function getForestOn() {
+  return localStorage.getItem(KEYS.forest) !== '0';
+}
+
+export function setForestOn(on) {
+  localStorage.setItem(KEYS.forest, on ? '1' : '0');
 }
 
 // 讀取足跡清單（抱過的樹 id）；資料壞掉時回傳空陣列

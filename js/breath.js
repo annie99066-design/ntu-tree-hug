@@ -1,5 +1,6 @@
 // S7 調息（F8）：選時長 → 呼吸引導（背景聲）→ 閉眼、變暗 → 時間到放風鈴 → 交給 F9
 import { BREATH_TEXT } from './content.js';
+import { setForestDucked } from './forest.js';
 import { getSoundOn, setSoundOn, getAmbientOn, setAmbientOn } from './storage.js';
 
 // ===== 可調整的數值 =====
@@ -476,6 +477,7 @@ export function openBreath(tree, onDone) {
   breathTree = tree;
   onBreathDone = onDone;
   phase = 'select';
+  setForestDucked(true); // 全站森林背景音淡出，讓給調息風聲與鈴聲
   resetScreen();
   $('s7').hidden = false;
   // S6 那一筆瀏覽紀錄改成 S7：返回手勢＝提前結束
@@ -496,6 +498,7 @@ function closeBreath(reason) {
   tickTimer = null;
   stopAmbient(AMBIENT.exitFadeSeconds);
   stopChime();
+  setForestDucked(false); // 離開調息：森林背景音淡入
   resetAudioSession();
   releaseWakeLock();
   $('s7').hidden = true;
