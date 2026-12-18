@@ -25,14 +25,13 @@ export const GUIDE_TEXT = {
   page2: '期末有點瘋？跟人 free hug 要勇氣，但 tree hug，只要你走過去。',
   page2En: 'Free hugs take courage. Tree hugs just take a walk.',
   page3Title: 'a tree hug？',
-  // 姿勢圖還沒畫好時，顯示文字佔位（圖片放進 assets/guide/ 後自動顯示）
+  // 四種抱法：目前用 CoMiGo 圖示（依主題染色）；之後有手繪檔，放進 assets/guide/ 並把 hand 改成 true 就改用手繪
   poses: [
-    { src: 'assets/guide/pose-arms.png', label: '張開雙臂' },
-    { src: 'assets/guide/pose-back.png', label: '背靠著坐' },
-    { src: 'assets/guide/pose-palm.png', label: '手掌貼著樹皮' },
-    { src: 'assets/guide/pose-look.png', label: '站在樹旁欣賞' },
+    { icon: 'Hand', src: 'assets/guide/pose-arms.png', hand: false, label: '張開雙臂' },
+    { icon: 'Pillow', src: 'assets/guide/pose-back.png', hand: false, label: '背靠著坐' },
+    { icon: 'Skill_16', src: 'assets/guide/pose-palm.png', hand: false, label: '手掌貼著樹皮' },
+    { icon: 'Eye_Open', src: 'assets/guide/pose-look.png', hand: false, label: '站在樹旁欣賞' },
   ],
-  posePlaceholder: '（姿勢圖）',
   page3Foot: '輕輕的，不搖、不爬就好。',
   page4Quote: 'Lord, what fools these mortals be!',
   page4Source: '——Puck《仲夏夜之夢》',

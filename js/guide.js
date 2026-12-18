@@ -223,23 +223,25 @@ $('guide-back').textContent = GUIDE_TEXT.back;
 $('guide-skip').textContent = GUIDE_TEXT.skip;
 pages.forEach((page) => { page.style.transition = `opacity ${PAGE_FADE_MS}ms ease`; });
 
-// 姿勢圖：圖沒載到（還沒畫好）時顯示文字佔位；放進 assets/guide/ 後自動顯示
-GUIDE_TEXT.poses.forEach(({ src, label }) => {
+// 姿勢圖：預設用素材包圖示（js/icons.js 依 data-icon 畫、跟著主題換色）；hand 為 true 時改用手繪檔
+GUIDE_TEXT.poses.forEach(({ icon, src, hand, label }) => {
   const fig = document.createElement('figure');
   fig.className = 'guide-pose';
-  const img = document.createElement('img');
-  img.alt = label;
-  img.addEventListener('error', () => {
-    img.remove();
-    const ph = document.createElement('div');
-    ph.className = 'guide-pose-placeholder';
-    ph.textContent = GUIDE_TEXT.posePlaceholder;
-    fig.prepend(ph);
-  });
-  img.src = src;
+  let pic;
+  if (hand) {
+    pic = document.createElement('img');
+    pic.src = src;
+    pic.alt = label;
+  } else {
+    pic = document.createElement('div');
+    pic.className = 'guide-pose-icon';
+    pic.dataset.icon = icon;
+    pic.setAttribute('role', 'img');
+    pic.setAttribute('aria-label', label);
+  }
   const cap = document.createElement('figcaption');
   cap.textContent = label;
-  fig.append(img, cap);
+  fig.append(pic, cap);
   $('guide-poses').append(fig);
 });
 

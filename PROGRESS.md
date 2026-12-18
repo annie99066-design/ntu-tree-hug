@@ -47,7 +47,7 @@
   - D：選單改版（index.html／menu.js／style.css 最下面）：抱樹日記大按鈕、外觀三段式（theme.js setThemeModeSetting）、聲音三開關（提醒鈴／調息風聲／森林背景音，關＝變暗＋斜線）、底部連結列、右上角 × ；調息畫面開關文字改「調息風聲」
   - D 圖示：js/icons.js，元素加 data-icon="Hand" 就畫 CoMiGo SVG（遮罩、跟文字色）。已換：擁抱、換一棵、獨處模式、GPS 定位、選地標、選單、抱樹日記、外觀、三個聲音開關、關閉、skip、紀錄放哪？、分享。手繪檔優先：把圖放進 assets/icons/名稱.png（名稱同 SPEC 對應表，如 Hand.png），再把名稱加進 icons.js 的 HAND_DRAWN（不逐一探測，避免 Console 出現 404 紅字）
   - D 邊框：js/frames.js 把 Kenney Panel＋Border（Double）依主題染色疊成一張，style.css 用 border-image（9 切片 32）畫在大層級按鈕（擁抱、送出、分享、調息開始、確定、抱樹日記）與面板（選單、地標清單、失敗提示、夜間提醒）。?layout 視窗可切換「按鈕框：紙片／009／013」「面板框：無／014」與框寬；預設仍是紙片／無，選定後改 frames.js 的 DEFAULT_BTN_FRAME、DEFAULT_PANEL_FRAME（複製內容最後一行會標出目前選的框）
-  - 未做（SPEC 12/19 新增、不在這次要求內）：S2 第 3 頁改用圖示（Hand／Pillow／Skill_16／Eye_Open）、S3 臂展小人改用 me-01
+  - 12/19 補做（待手機測試）：S2 第 3 頁四種抱法改用 CoMiGo 圖示（Hand／Pillow／Skill_16／Eye_Open，guide.js 用 data-icon 畫、跟主題換色）；之後有手繪姿勢圖，放進 assets/guide/pose-*.png 並把 content.js GUIDE_TEXT.poses 的 hand 改成 true；S3 臂展小人本來就用 assets/character/me-01.png，不用改
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
