@@ -11,6 +11,7 @@
 - 12/17：F11 分享圖卡完成（電腦下載、手機分享皆測試通過）
 - 12/17：F8 調整聲音完成（背景聲＋時間到風鈴，待手機測試）
 - 12/18：F8 時間到改播自製鈴聲 assets/sound/chime.mp3（淡入淡出，待手機測試）
+- 12/18：F1 開場動畫完成（待手機測試）
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
@@ -191,7 +192,12 @@
   - 日記每筆有「分享」→ #share 預覽（自己的勾選、分享、關閉）；返回手勢回日記；舊紀錄沒有 tags 就不畫
   - iPhone：預覽畫好、勾選切換時就先 toBlob，按分享時立刻 navigator.share；網址放 text、不傳 url 欄位；電腦（pointer: coarse 為否）一律直接下載 PNG（Windows 分享視窗接電腦版 LINE 實測沒反應）；手機不支援分享檔案或非取消的失敗 → 下載 PNG
 - [ ] F2 說明、F3 臂展
-- [ ] F1 開場動畫
+- [ ] F1 開場動畫（12/18 程式完成，待手機測試）
+  - 新增 js/intro.js（startIntro）：速度 SIT_FPS／LEAF_FPS／LEAF_IDLE_FPS、葉子位移 LEAF_OFFSET（圖寬／圖高 %）、停留 HOLD_MS、文字淡入 TEXT_FADE_MS 在檔案最上面
+  - 防 iPhone 閃爍：每一格預先放一張 img 疊在一起，只切換 visibility；開播前每張都 decode()；用 requestAnimationFrame 依經過時間算格數
+  - 舞台 1559:2732 用 container query（cqw／cqh）做 contain 置中，房間、小人、葉子共用；底色 #3C3C3C
+  - 文字在 content.js 的 INTRO_TEXT（提示「點一下繼續 · tap to continue」）；淡入完成才接受點擊；點擊時呼叫 breath.js 的 unlockAudio（已 export）
+  - storage.js 新增 hug_seen_guide／getSeenGuide；main.js 的 afterIntro 目前沒看過說明也先進 S4（TODO F2：改成進 S2，F2 完成時寫入看過說明）
 - [ ] 12/17 晚上：止損檢查
 
 ### 12/19–12/21

@@ -7,7 +7,13 @@ const KEYS = {
   ambient: 'hug_ambient',        // 背景聲開關（F8 調息期間）：'0'＝關，其他＝開
   diary: 'hug_diary',           // 抱樹日記
   pending: 'hug_pending',        // 尚未送到 Supabase 的擁抱紀錄
+  seenGuide: 'hug_seen_guide',   // 是否看過 S2 說明：'1'＝看過（F2 完成時寫入）
 };
+
+// 是否看過 S2 說明（F1 結束後決定進 S2 或 S4）
+export function getSeenGuide() {
+  return localStorage.getItem(KEYS.seenGuide) === '1';
+}
 
 // 提醒聲開關：預設開（F8 選時長畫面、之後選單共用）
 export function getSoundOn() {

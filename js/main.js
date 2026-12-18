@@ -3,13 +3,12 @@ import { initMap } from './map.js';
 import { loadImages, showLoading, hideLoading } from './loading.js';
 import { preloadHugImages } from './hug.js';
 import { flushPending } from './api.js';
+import { startIntro } from './intro.js';
+import { getSeenGuide } from './storage.js';
 import './menu.js';
 
 // 網址加上 ?dev 可跳過開場動畫（只供開發測試）
 const isDev = new URLSearchParams(location.search).has('dev');
-
-// 開場動畫佔位畫面停留時間（F1 完成後改成動畫結束時切換）
-const INTRO_PLACEHOLDER_MS = 1500;
 
 // 開場要用的圖（SPEC F1）：全部載完才開始播放開場
 const pad = (n) => String(n).padStart(2, '0');
@@ -35,7 +34,16 @@ function enterMap() {
   flushPending();
 }
 
-// TODO F2／F3：第一次進入時，S1 之後先進 S2 說明、S3 臂展設定
+// S1 點畫面後：第一次進 S2 說明，之後直接進 S4
+function afterIntro() {
+  if (!getSeenGuide()) {
+    // TODO F2／F3：S2 說明、S3 臂展設定完成後改成進 S2（看過說明由 F2 記下）
+    enterMap();
+    return;
+  }
+  enterMap();
+}
+
 if (isDev) {
   hideLoading();
   enterMap();
@@ -45,6 +53,6 @@ if (isDev) {
   loadImages(INTRO_IMAGES).then(() => {
     hideLoading();
     showScreen('s1');
-    setTimeout(enterMap, INTRO_PLACEHOLDER_MS);
+    startIntro(afterIntro);
   });
 }

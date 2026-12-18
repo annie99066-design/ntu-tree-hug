@@ -21,9 +21,18 @@
     <p id="loading-text" class="loading-text"></p>
   </div>
 
-  <!-- S1 開場動畫（F1 完成前先用佔位畫面） -->
-  <section id="s1" class="screen">
-    <div class="intro-placeholder">開場動畫（佔位）</div>
+  <!-- S1 開場動畫；圖層由下到上：房間、小人、葉子（每一格的 img 由 intro.js 放進去） -->
+  <section id="s1" class="screen intro-screen" hidden>
+    <div class="intro-stage">
+      <img id="intro-room" alt="">
+      <div id="intro-sit" class="intro-layer"></div>
+      <div id="intro-leaf" class="intro-layer"></div>
+    </div>
+    <div id="intro-text" class="intro-text">
+      <p id="intro-todo" class="intro-todo"></p>
+      <p id="intro-todo-en" class="intro-todo-en"></p>
+      <p id="intro-hint" class="intro-hint"></p>
+    </div>
   </section>
 
   <!-- S4 地圖 -->

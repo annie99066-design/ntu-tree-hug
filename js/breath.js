@@ -111,7 +111,7 @@ let chimeFileBuffer = null;   // 解碼好的鈴聲檔；null＝還沒載好或�
 let chimeFileLoading = null;
 
 // 必須在使用者點擊時呼叫：iPhone 只允許在點擊時開始播放聲音
-function unlockAudio() {
+export function unlockAudio() {
   try {
     // Safari 16.4 以上：改成播放模式，靜音模式下通常也能出聲（不支援就略過）
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
