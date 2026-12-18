@@ -21,6 +21,7 @@ const BASEMAP = {
     subdomains: 'abcd',
     maxZoom: 19,
     maxNativeZoom: 18,
+    keepBuffer: 4, // 畫面外多留幾圈圖磚（預設 2），快速拖動時較少空白；可調 4–6，越大越吃記憶體與流量
     className: 'basemap-tint',
   },
 };
