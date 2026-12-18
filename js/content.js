@@ -174,7 +174,7 @@ export const BREATH_TEXT = {
 
 // S8 結束（F9）
 export const END_TEXT = {
-  title: '☑ 今日成就：一個擁抱',
+  title: '☑ 今日成就：一個擁抱', // S8 畫面的 ☑ 由 end.js 改畫成框＋打勾動畫；分享圖卡仍用這個字串,
   subtitle: 'Achievement unlocked: one hug',
   tagsTitle: '這棵樹給你的感覺（可複選）',
   noteLabel: '想留一句話給自己嗎？（只存在這台裝置）',
@@ -228,6 +228,13 @@ export const HUG_TAGS = [
   '聽得到鳥叫', '看得到天空', '有點螞蟻', '想再來',
 ];
 export const tagLabel = (tag) => `#${tag}`;
+
+// 地圖左上角標題與 Puck 彩蛋（莎士比亞《仲夏夜之夢》，公有領域）
+export const PUCK_TEXT = {
+  logo: 'Free Hug, Tree Hug',
+  line: 'Lord, what fools these mortals be!',
+  by: '—— Puck',
+};
 
 // 夜晚進入地圖時的安全提醒（統一美編 A）
 export const NIGHT_TEXT = {

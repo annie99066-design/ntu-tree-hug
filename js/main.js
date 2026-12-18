@@ -9,6 +9,7 @@ import { getSeenGuide, setSeenGuide } from './storage.js';
 import { startGuideFlow } from './guide.js';
 import { initPaperButtons } from './paper.js';
 import './menu.js';
+import './puck.js';
 
 initTheme();
 

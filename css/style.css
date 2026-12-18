@@ -294,10 +294,28 @@ html, body {
   50% { opacity: 0; }
 }
 
+/* 左上角小標題：像 logo，不擋推薦卡片與按鈕（提示列往下讓出） */
+.map-logo {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 14px;
+  z-index: 1000;
+  margin: 0;
+  font-family: "Gochi Hand", cursive;
+  font-weight: normal;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--accent);
+  text-shadow: 0 0 4px var(--landmark-halo), 0 0 4px var(--landmark-halo);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* 上方提示列 */
 .map-hint {
   position: absolute;
-  top: calc(12px + env(safe-area-inset-top));
+  top: calc(42px + env(safe-area-inset-top));
   left: 12px;
   right: calc(var(--menu-btn-right) + var(--menu-btn-w) + 8px); /* 讓出右上角選單按鈕 */
   z-index: 1000;
@@ -641,34 +659,34 @@ button.active { background: var(--btn-active-bg); }
   --hug-end-x: 0px;         /* 結束按鈕相對交界線中央的位移 */
   --hug-end-y: 0px;
   /* 顏色、透明度、圓角（之後統一美編時調）；透明度用 color-mix 混透明 */
-  --hug-bg: #ebf1e4;            /* 中間動畫區背景 */
-  --hug-top-bg: #556d82;
-  --hug-top-alpha: 32%;
+  --hug-bg: linear-gradient(to bottom, #dfe8c4, #c4d39c); /* 中間動畫區背景（白天） */
+  --hug-top-bg: #f4f0de;
+  --hug-top-alpha: 94%;
   --hug-top-radius: 0px;        /* 上方色塊下緣圓角 */
-  --hug-top-line-color: #ffffff; /* 上方色塊下緣的裝飾線 */
-  --hug-top-line-alpha: 76%;
+  --hug-top-line-color: #34502c; /* 上方色塊下緣的裝飾線 */
+  --hug-top-line-alpha: 30%;
   --hug-top-line-w: 4px;
   --hug-phrase-gap: 10px;        /* 短句與結束按鈕至少保持的距離 */
-  --hug-title-color: #dad9de;
-  --hug-back-color: #c9d0de;
-  --hug-bottom-bg: #ffffff;
-  --hug-bottom-alpha: 44%;
+  --hug-title-color: #2f4a2a;
+  --hug-back-color: #2f4a2a;
+  --hug-bottom-bg: #e7ead2;
+  --hug-bottom-alpha: 100%;
   --hug-bottom-radius: 0px;    /* 下方色塊上緣圓角 */
-  --hug-text-color: #73946b;    /* 下方色塊文字 */
-  --hug-notes-bg: #e9e5d8;      /* 抱樹小提醒 */
+  --hug-text-color: #2f4a2a;    /* 下方色塊文字 */
+  --hug-notes-bg: #efe9cf;      /* 抱樹小提醒 */
   --hug-notes-alpha: 100%;
   --hug-notes-radius: 12px;
-  --hug-end-bg: #68adc4;
-  --hug-end-alpha: 93%;
-  --hug-end-color: #ffffff;
+  --hug-end-bg: #2f4a2a;
+  --hug-end-alpha: 100%;
+  --hug-end-color: #f4f1e0;
   --hug-end-radius: 13px;
-  --hug-phrase-color: #62635f;
+  --hug-phrase-color: #2f4a2a;
   --hug-phrase-opacity: 0.9;
-  --hug-ask-bg: #ffffff;
-  --hug-ask-alpha: 80%;
+  --hug-ask-bg: #f4f1e0;
+  --hug-ask-alpha: 94%;
   --hug-ask-radius: 2px;
-  --hug-ask-color: #536a4d;
-  --hug-ask-btn-bg: #aeb894;
+  --hug-ask-color: #2f4a2a;
+  --hug-ask-btn-bg: #dfe3c4;
   --hug-ask-btn-radius: 40px;
   z-index: 2100; /* 蓋過 S5 */
   display: flex;
@@ -677,7 +695,7 @@ button.active { background: var(--btn-active-bg); }
   overflow: hidden;
 }
 .hug-screen [hidden] { display: none; }
-/* S6 夜晚（藍紫 v3）；白天的上下色塊留到統一美編 B */
+/* S6 夜晚（藍紫 v3） */
 [data-theme="night"] .hug-screen {
   --hug-bg: linear-gradient(to bottom, #120c2e, #2c2563);
   --hug-top-bg: #1e1648;
@@ -1148,7 +1166,30 @@ button.active { background: var(--btn-active-bg); }
   flex-direction: column;
   justify-content: center;
 }
-.end-title { margin: 0; font-size: 24px; text-align: center; }
+.end-title { margin: 0; font-size: 24px; text-align: center; display: flex; justify-content: center; align-items: center; gap: 0.35em; }
+/* ☐ 框＋勾勾（CoMiGo Tick_02 當遮罩，由左到右擦出來，像寫上去） */
+.end-check {
+  position: relative;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+.end-tick {
+  position: absolute;
+  left: -0.05em;
+  top: -0.45em;
+  width: 1.4em;
+  height: 1.33em;
+  background: var(--accent);
+  -webkit-mask: url("../assets/vendor/comigo-icons/SVG_Black/Tick_02.svg") center / contain no-repeat;
+  mask: url("../assets/vendor/comigo-icons/SVG_Black/Tick_02.svg") center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
+}
+.end-check.draw .end-tick { animation: end-tick-draw 0.7s 0.4s ease-out forwards; }
+@keyframes end-tick-draw { to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .end-tick { clip-path: none; animation: none !important; } }
 .end-subtitle { margin: 4px 0 28px; font-size: 13px; text-align: center; opacity: 0.75; }
 .end-label { display: block; margin: 0 0 10px; font-size: 15px; }
 .end-tags {
@@ -1555,3 +1596,48 @@ button.active { background: var(--btn-active-bg); }
 
 /* S2 中文句子：標點後換行（換行字元由 guide.js 加入） */
 .guide-lines { white-space: pre-line; }
+
+/* ===== Puck 彩蛋：飄過一句話與一陣光點（js/puck.js），約 4 秒後消失 ===== */
+.puck {
+  position: absolute;
+  inset: 0;
+  z-index: 1500;
+  overflow: hidden;
+  pointer-events: none;
+}
+.puck-text {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 38%;
+  text-align: center;
+  font-family: "Gochi Hand", cursive;
+  color: var(--accent);
+  text-shadow: 0 0 6px var(--landmark-halo), 0 0 10px var(--landmark-halo);
+  opacity: 0;
+  animation: puck-float var(--puck-ms, 4s) ease-in-out forwards;
+}
+.puck-line { margin: 0; font-size: 30px; line-height: 1.25; }
+.puck-by { margin: 6px 0 0; font-size: 18px; opacity: 0.85; }
+@keyframes puck-float {
+  0% { opacity: 0; transform: translateY(24px); }
+  18% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-40px); }
+}
+.puck-spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff3b0;
+  box-shadow: 0 0 10px 3px #ffe27a;
+  opacity: 0;
+  animation: puck-spark var(--puck-ms, 4s) ease-in-out forwards;
+}
+@keyframes puck-spark {
+  0% { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: 1; }
+  75% { opacity: 0.8; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}

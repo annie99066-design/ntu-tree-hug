@@ -55,6 +55,7 @@ export function openEnd(tree) {
   resetForm();
   $('end-form').hidden = false;
   $('end-preview').hidden = true;
+  replayCheck();
 
   // 瀏覽紀錄：S5／S6／S7 那一筆改成 S8，返回手勢＝送出
   const screen = history.state?.screen;
@@ -116,7 +117,16 @@ function submitAndPreview() {
 }
 
 // ===== 初始化文案與事件 =====
-$('end-title').textContent = END_TEXT.title;
+// 標題：☐ 先出現，勾勾由左到右畫出來（和開場的今日事項呼應）；每次進 S8 重播
+$('end-title').innerHTML = '<span class="end-check"><span class="end-tick"></span></span><span class="end-title-text"></span>';
+$('end-title').querySelector('.end-title-text').textContent = END_TEXT.title.replace(/^☑\s*/, '');
+
+function replayCheck() {
+  const el = $('end-title').querySelector('.end-check');
+  el.classList.remove('draw');
+  void el.offsetWidth; // 強制重算，動畫才會重播
+  el.classList.add('draw');
+}
 $('end-subtitle').textContent = END_TEXT.subtitle;
 $('end-tags-title').textContent = END_TEXT.tagsTitle;
 $('end-note-label').textContent = END_TEXT.noteLabel;
