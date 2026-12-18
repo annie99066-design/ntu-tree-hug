@@ -48,6 +48,13 @@ const CHIME = {
   ],
   shimmerCents: 6,       // 基音多疊一個稍微失準的音（單位：音分），產生輕微的閃爍；0＝關閉
 };
+// 時間到的鈴聲：使用者自製的鈴聲檔，淡入、淡出；檔案載不到時改用上面的程式風鈴
+const CHIME_FILE = {
+  src: 'assets/sound/chime.mp3',
+  volume: 0.45,          // 最大音量（0～1）；檔案本身很大聲，想更小聲就調低
+  fadeInSeconds: 0.8,    // 開頭淡入（從無聲到 volume）
+  fadeOutSeconds: 1.2,   // 結尾淡出（在檔案播完前開始）
+};
 const VIBRATE_PATTERN = [300, 150, 300]; // Android 時間到震動（iPhone 不支援，會略過）
 const TICK_MS = 200;
 
@@ -100,6 +107,8 @@ let chimeTimer = null;
 let chimeStopTimer = null;
 let chimeCount = 0; // 這一小段已經敲了幾下
 let lastChimeNote = -1;
+let chimeFileBuffer = null;   // 解碼好的鈴聲檔；null＝還沒載好或載入失敗
+let chimeFileLoading = null;
 
 // 必須在使用者點擊時呼叫：iPhone 只允許在點擊時開始播放聲音
 function unlockAudio() {
@@ -115,6 +124,7 @@ function unlockAudio() {
     silent.buffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
     silent.connect(audioCtx.destination);
     silent.start();
+    loadChimeFile();
   } catch (err) {
     if (isDev) console.warn('S7：音訊準備失敗', err);
   }
@@ -241,8 +251,56 @@ function strikeChime() {
   chimeTimer = setTimeout(strikeChime, randomBetween(CHIME.intervalMinSeconds, CHIME.intervalMaxSeconds) * 1000);
 }
 
+// 先把鈴聲檔載好並解碼，時間到才不會延遲；失敗就留 null，時間到改用程式風鈴
+function loadChimeFile() {
+  if (!audioCtx || chimeFileBuffer || chimeFileLoading) return;
+  chimeFileLoading = fetch(CHIME_FILE.src)
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.arrayBuffer();
+    })
+    // 舊版 Safari 的 decodeAudioData 只支援 callback 寫法
+    .then((data) => new Promise((resolve, reject) => audioCtx.decodeAudioData(data, resolve, reject)))
+    .then((buffer) => { chimeFileBuffer = buffer; })
+    .catch((err) => {
+      if (isDev) console.warn('S7：鈴聲檔載入失敗，改用程式風鈴', err);
+    })
+    .finally(() => { chimeFileLoading = null; });
+}
+
+// 播鈴聲檔一次：音量從 0 淡入到 volume，結尾前淡出到 0，播完就停
+function playChimeFile() {
+  const { volume, fadeInSeconds, fadeOutSeconds } = CHIME_FILE;
+  const now = audioCtx.currentTime;
+  const duration = chimeFileBuffer.duration;
+  const fadeIn = Math.min(fadeInSeconds, duration / 2);
+  const fadeOut = Math.min(fadeOutSeconds, duration - fadeIn);
+  const source = audioCtx.createBufferSource();
+  source.buffer = chimeFileBuffer;
+  const master = audioCtx.createGain();
+  master.gain.setValueAtTime(0, now);
+  master.gain.linearRampToValueAtTime(volume, now + fadeIn);
+  master.gain.setValueAtTime(volume, now + duration - fadeOut);
+  master.gain.linearRampToValueAtTime(0, now + duration);
+  source.connect(master).connect(audioCtx.destination);
+  source.start(now);
+  source.stop(now + duration + 0.05);
+  chime = { master, source };
+  source.onended = () => { if (chime?.source === source) chime = null; };
+}
+
 function playChime() {
   if (!audioCtx || chime) return;
+  if (chimeFileBuffer) {
+    try {
+      audioCtx.resume?.().catch(() => {});
+      playChimeFile();
+      return;
+    } catch (err) {
+      if (isDev) console.warn('S7：鈴聲檔播放失敗，改用程式風鈴', err);
+      chime = null;
+    }
+  }
   try {
     audioCtx.resume?.().catch(() => {});
     const master = audioCtx.createGain(); // 由小聲慢慢變大聲
@@ -266,13 +324,14 @@ function stopChime() {
   clearTimeout(chimeStopTimer);
   chimeTimer = chimeStopTimer = null;
   if (!chime || !audioCtx) return;
-  const { master } = chime;
+  const { master, source } = chime;
   chime = null;
   try {
     const now = audioCtx.currentTime;
     master.gain.cancelScheduledValues(now);
     master.gain.setValueAtTime(master.gain.value, now);
     master.gain.linearRampToValueAtTime(0, now + CHIME.fadeOutSeconds);
+    source?.stop(now + CHIME.fadeOutSeconds + 0.05); // 鈴聲檔：淡出後停止
   } catch {
     // 已經停掉就略過
   }
