@@ -9,15 +9,18 @@ const HAND_DIR = 'assets/icons/';
 // 已經有手繪檔的圖示名稱（SPEC 對應表的名稱，如 'Hand'）；手繪檔檔名＝名稱.png，例如 assets/icons/Hand.png
 const HAND_DRAWN = [];
 
+// 自訂屬性裡的 url() 會以「用到它的樣式表」（css/）為基準，所以要先換成完整網址，不然會找成 css/assets/...
+const fullUrl = (path) => new URL(path, document.baseURI).href;
+
 function applyIcon(el) {
   const name = el.dataset.icon;
   if (!name || el.classList.contains('has-icon')) return;
   el.classList.add('has-icon');
   if (HAND_DRAWN.includes(name)) {
     el.classList.add('icon-hand');
-    el.style.setProperty('--icon', `url("${HAND_DIR}${name}.png")`);
+    el.style.setProperty('--icon', `url("${fullUrl(`${HAND_DIR}${name}.png`)}")`);
   } else {
-    el.style.setProperty('--icon', `url("${SVG_DIR}${name}.svg")`);
+    el.style.setProperty('--icon', `url("${fullUrl(`${SVG_DIR}${name}.svg`)}")`);
   }
 }
 
