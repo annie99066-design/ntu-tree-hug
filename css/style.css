@@ -935,6 +935,22 @@ button.active { background: #4f7a3d; }
 .diary-phrase { margin: 4px 0 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
 .about-lines { padding: 12px 20px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
 .about-lines p { margin: 0; }
+/* 每一段前面一個程式畫的空心小圓（不用預設項目符號）；小標題不加 */
+.about-lines p {
+  position: relative;
+  padding-left: 18px;
+}
+.about-lines p::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.7;
+}
 
 /* ===== F11 分享圖卡預覽（S8 與日記共用；樣式先簡單，統一美編時再調） ===== */
 .share-panel {
@@ -1050,7 +1066,7 @@ button.active { background: #4f7a3d; }
 /* S2 每頁：疊在同一位置，只有目前這頁淡入 */
 .guide-page {
   position: absolute;
-  inset: calc(env(safe-area-inset-top) + 72px) 28px calc(env(safe-area-inset-bottom) + 80px) 52px;
+  inset: calc(env(safe-area-inset-top) + 72px) 28px calc(env(safe-area-inset-bottom) + 104px) 52px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1179,3 +1195,48 @@ button.active { background: #4f7a3d; }
 
 /* S8 第一次送出日記的提示 */
 .end-first-diary { margin: 12px 16px 0; }
+
+/* ===== F2 頁數小圓點（目前頁實心；看過的頁可點，沒看過的較淡、不能點） ===== */
+.guide-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.guide-dot {
+  width: 28px;              /* 點擊範圍比圓點大 */
+  height: 28px;
+  padding: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.guide-dot::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--note-text);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.guide-dot.current::before { background: var(--note-text); }
+.guide-dot:disabled { cursor: default; }
+.guide-dot:disabled::before { opacity: 0.3; }
+
+/* ===== F1 第二次以後右上角 skip（套共用紙片框；深色房間上用淺色字） ===== */
+.intro-skip {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  right: 14px;
+  z-index: 1;
+  padding: 6px 16px;
+  font-family: "Gochi Hand", cursive;
+  font-size: 17px;
+  background: rgba(60, 60, 60, 0.35);
+  color: #f2efe6;
+}
+.intro-skip[hidden] { display: none; }

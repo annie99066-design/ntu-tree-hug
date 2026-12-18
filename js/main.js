@@ -3,9 +3,9 @@ import { initMap } from './map.js';
 import { loadImages, showLoading, hideLoading } from './loading.js';
 import { preloadHugImages } from './hug.js';
 import { flushPending } from './api.js';
-import { startIntro, showIntroTodo } from './intro.js';
+import { startIntro, prepareIntroIdle, fadeInIntroTodo } from './intro.js';
 import { getSeenGuide, setSeenGuide } from './storage.js';
-import { startGuideFlow, fadeInScreen } from './guide.js';
+import { startGuideFlow } from './guide.js';
 import { initPaperButtons } from './paper.js';
 import './menu.js';
 
@@ -42,12 +42,19 @@ function enterMap() {
 // 第一次（F2）：S1 字幕 → S2 第 2–4 頁 → S3 臂展 → 淡回 S1 停留循環、今日事項 → S4
 // 走到 S4 才記「看過說明」；中途關掉網頁，下次重新走完整流程
 function startFirstFlow() {
-  startGuideFlow(async () => {
-    await fadeInScreen('s1');
-    showIntroTodo(() => {
-      setSeenGuide();
-      enterMap();
-    });
+  startGuideFlow({
+    // S3 還蓋著：S1 接著播停留循環（不重播飄落、不停第 1 格），在 S3 底下顯示
+    beforeLeave: () => {
+      prepareIntroIdle();
+      document.getElementById('s1').hidden = false;
+    },
+    // S3 淡出完成，房間已露出：淡入今日事項，點一下進 S4
+    afterLeave: () => {
+      fadeInIntroTodo(() => {
+        setSeenGuide();
+        enterMap();
+      });
+    },
   });
 }
 

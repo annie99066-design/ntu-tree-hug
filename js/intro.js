@@ -1,10 +1,12 @@
 // F1 開場動畫（S1）：房間、小人坐姿循環、葉子飄落後停留循環，最後淡入文字
 // 第二次以後：淡入待辦清單「今日事項」，點一下進 S4
-// 第一次：淡入第 1 句字幕，點一下進 S2；S3 之後用 showIntroTodo() 回到停留循環、淡入今日事項
+// 第一次：淡入第 1 句字幕，點一下進 S2；S3 之後用 prepareIntroIdle()＋fadeInIntroTodo() 回到停留循環、淡入今日事項
+// 第二次以後右上角有 skip：同樣用 prepareIntroIdle()＋fadeInIntroTodo()
 import { INTRO_TEXT } from './content.js';
 import { unlockAudio } from './breath.js';
 
 // ===== 可調整的數值 =====
+const START_HOLD_MS = 1000; // 開頭先停在房間＋坐姿第 1 格多久，再開始坐姿循環與葉子飄落
 const SIT_FPS = 4;          // 小人坐姿每秒幾格（3 格循環）
 const LEAF_FPS = 12;        // 葉子飄落每秒幾格（12 格播一次）
 const LEAF_IDLE_FPS = 4;    // 葉子停在頭上的循環每秒幾格（3 格循環）
@@ -40,6 +42,7 @@ function decodeAll(imgs) {
 // 播放狀態（S3 之後回到 S1 時接著播）
 let rafId = 0;
 let frameFn = null;
+let forceIdle = false;  // true：直接播停留循環（不重播飄落、不停在第 1 格），也不再自動出文字
 
 function pause() {
   cancelAnimationFrame(rafId);
@@ -73,12 +76,23 @@ function showTodo(onDone) {
   });
 }
 
-// 第一次流程最後（S3 之後）：回到 S1 的停留循環，淡入今日事項
-export function showIntroTodo(onDone) {
-  const caption = $('intro-caption');
-  caption.style.transition = 'none'; // 字幕直接消失，不跟今日事項疊在一起淡出
-  caption.classList.remove('show');
+// 文字直接消失（不淡出）
+function hideTextNow(box) {
+  box.style.transition = 'none';
+  box.classList.remove('show');
+}
+
+// 步驟一：把 S1 準備成「房間＋坐姿循環＋葉子停在頭上」，清掉字幕與 skip（不改 S1 的 hidden，由呼叫端決定）
+export function prepareIntroIdle() {
+  forceIdle = true;
+  hideTextNow($('intro-caption'));
+  hideTextNow($('intro-text'));
+  $('intro-skip').hidden = true;
   resume();
+}
+
+// 步驟二：淡入今日事項；淡入完成後點一下呼叫 onDone（S4）
+export function fadeInIntroTodo(onDone) {
   showTodo(onDone);
 }
 
@@ -100,8 +114,19 @@ export function startIntro(onDone, options = {}) {
   $('intro-caption-en').textContent = INTRO_TEXT.captionEn;
   $('intro-caption-hint').textContent = INTRO_TEXT.hint;
 
+  // 第二次以後才有 skip：跳到停留循環、淡入今日事項（今日事項不跳過）；這一下解鎖音訊
+  const skip = $('intro-skip');
+  skip.textContent = INTRO_TEXT.skip;
+  skip.hidden = !!options.firstTime;
+  skip.addEventListener('click', (e) => {
+    e.stopPropagation(); // 不算成點畫面
+    unlockAudio();
+    prepareIntroIdle();
+    fadeInIntroTodo(onDone);
+  }, { once: true });
+
   const leafFallMs = (LEAF_FRAMES.length / LEAF_FPS) * 1000;
-  const textAt = leafFallMs + HOLD_MS;
+  const textAt = START_HOLD_MS + leafFallMs + HOLD_MS;
   let startTime = null;
   let textShown = false;
   let shownSit = null;
@@ -119,18 +144,29 @@ export function startIntro(onDone, options = {}) {
     startTime ??= now;
     const t = now - startTime;
 
-    const sitIndex = Math.floor((t / 1000) * SIT_FPS) % SIT_FRAMES.length;
-    shownSit = show(shownSit, sitImgs[sitIndex]);
+    const idleIndex = () => LEAF_FRAMES.length
+      + (Math.floor((t / 1000) * LEAF_IDLE_FPS) % IDLE_FRAMES.length);
 
-    let leafIndex = Math.floor((t / 1000) * LEAF_FPS);
-    if (leafIndex >= LEAF_FRAMES.length) {
-      const idle = Math.floor(((t - leafFallMs) / 1000) * LEAF_IDLE_FPS) % IDLE_FRAMES.length;
-      leafIndex = LEAF_FRAMES.length + idle;
+    if (forceIdle) {
+      // 停留循環：坐姿循環＋葉子停在頭上
+      shownSit = show(shownSit, sitImgs[Math.floor((t / 1000) * SIT_FPS) % SIT_FRAMES.length]);
+      shownLeaf = show(shownLeaf, leafImgs[idleIndex()]);
+    } else if (t < START_HOLD_MS) {
+      // 開頭：只有房間＋坐姿第 1 格，葉子還沒出現
+      shownSit = show(shownSit, sitImgs[0]);
+    } else {
+      const a = t - START_HOLD_MS;
+      shownSit = show(shownSit, sitImgs[Math.floor((a / 1000) * SIT_FPS) % SIT_FRAMES.length]);
+      let leafIndex = Math.floor((a / 1000) * LEAF_FPS);
+      if (leafIndex >= LEAF_FRAMES.length) {
+        const idle = Math.floor(((a - leafFallMs) / 1000) * LEAF_IDLE_FPS) % IDLE_FRAMES.length;
+        leafIndex = LEAF_FRAMES.length + idle;
+      }
+      shownLeaf = show(shownLeaf, leafImgs[leafIndex]);
     }
-    shownLeaf = show(shownLeaf, leafImgs[leafIndex]);
 
-    // 文字出現前點畫面不反應
-    if (!textShown && t >= textAt) {
+    // 文字出現前點畫面不反應；skip 或回到停留循環後不再自動出文字
+    if (!textShown && !forceIdle && t >= textAt) {
       textShown = true;
       if (options.firstTime) {
         fadeInText($('intro-caption'), () => {
@@ -139,6 +175,7 @@ export function startIntro(onDone, options = {}) {
           options.onCaption?.();
         });
       } else {
+        $('intro-skip').hidden = true;
         showTodo(onDone);
       }
     }

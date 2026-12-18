@@ -18,9 +18,10 @@ const pages = [...document.querySelectorAll('#s2 .guide-page')];
 let guideMode = null;     // 'first'｜'menu'｜null（S2 沒打開）
 let armMode = null;       // 'first'｜'menu'｜null（S3 沒打開）
 let pageIndex = 0;
+let maxSeen = 0;          // 看過的最後一頁（小圓點只能點看過的頁）
 let canTap = false;
 let onGuideDone = null;
-let onArmDone = null;
+let armHooks = null;      // 第一次流程：{ beforeLeave, afterLeave }
 
 /* ===== 畫面淡入淡出 ===== */
 function fadeOut(el) {
@@ -43,14 +44,31 @@ function fadeIn(el) {
   return new Promise((resolve) => setTimeout(resolve, SCREEN_FADE_MS));
 }
 
-// main.js 用：S3 之後淡回 S1
-export function fadeInScreen(id) {
-  return fadeIn($(id));
+/* ===== S2 第 2–4 頁 ===== */
+// 頁數小圓點：目前頁實心；看過的頁可以點，還沒看過的不能點
+const dots = pages.map((_, n) => {
+  const dot = document.createElement('button');
+  dot.type = 'button';
+  dot.className = 'guide-dot no-paper';
+  dot.setAttribute('aria-label', GUIDE_TEXT.dotLabel(n + 1));
+  dot.addEventListener('click', () => {
+    if (n <= maxSeen && n !== pageIndex) showPage(n);
+  });
+  $('guide-dots').append(dot);
+  return dot;
+});
+
+function updateDots() {
+  dots.forEach((dot, n) => {
+    dot.classList.toggle('current', n === pageIndex);
+    dot.disabled = n > maxSeen;
+  });
 }
 
-/* ===== S2 第 2–4 頁 ===== */
 function showPage(i) {
   pageIndex = i;
+  maxSeen = Math.max(maxSeen, i);
+  updateDots();
   canTap = false;
   pages.forEach((page, n) => {
     page.classList.toggle('show', n === i);
@@ -74,18 +92,20 @@ function onGuideTap(e) {
   }
 }
 
-// 第一次流程：S1 點字幕後呼叫；S1 淡出 → S2 淡入，走完淡入 S3，
-// S3 按「出發去抱樹！」、S3 淡出後呼叫 onDone
-export async function startGuideFlow(onDone) {
+// 第一次流程：S1 點字幕後呼叫；S1 淡出 → S2 淡入，走完淡入 S3
+// S3 按「出發去抱樹！」：先呼叫 hooks.beforeLeave()（在 S3 底下把 S1 準備好並顯示），
+// S3 再淡出直接露出 S1，淡出完成後呼叫 hooks.afterLeave()
+export async function startGuideFlow(hooks) {
   guideMode = 'first';
   await fadeOut($('s1'));
+  maxSeen = 0;
   showPage(0);
   fadeIn($('s2'));
   onGuideDone = async () => {
     await fadeOut($('s2'));
     armMode = 'first';
     initArmSpan();
-    onArmDone = onDone;
+    armHooks = hooks;
     await fadeIn($('s3'));
   };
 }
@@ -94,6 +114,7 @@ export async function startGuideFlow(onDone) {
 export function openGuideFromMenu() {
   guideMode = 'menu';
   $('s2').hidden = false;
+  maxSeen = 0; // 每次重看都從第 2 頁開始重新記
   showPage(0);
 }
 
@@ -144,8 +165,9 @@ async function onArmOk() {
   if (armMode !== 'first') return;
   saveArmSpan();
   armMode = null;
+  armHooks?.beforeLeave?.(); // S3（z-index 較高、不透明）還完整蓋著，S1 在底下準備好
   await fadeOut($('s3'));
-  onArmDone?.();
+  armHooks?.afterLeave?.();
 }
 
 /* ===== 返回手勢 ===== */
