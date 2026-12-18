@@ -60,7 +60,6 @@
   --firefly-size: 6px;           /* 螢火蟲 */
   --firefly-color: #fff3b0;
   --firefly-glow: 0 0 10px 3px #ffe27a;
-  --firefly-period: 3.2s;
 
   /* 夜晚擁抱樹（S5、S6）的濾鏡 */
   --night-img-filter: brightness(0.6) contrast(1.25) saturate(0.55) hue-rotate(35deg);
@@ -423,27 +422,40 @@ button.active { background: var(--btn-active-bg); }
 .night-tint-pane div { position: absolute; background: var(--night-tint-color); }
 :root:not([data-theme="night"]) .night-tint-pane { display: none; }
 
-/* 夜晚暗角、螢火蟲：疊在地圖上、控制列下，不擋點擊 */
-.map-vignette,
-.fireflies {
+/* 夜晚暗角：疊在地圖上、控制列下，不擋點擊 */
+.map-vignette {
   position: absolute;
   inset: 0;
   z-index: 900;
   pointer-events: none;
-}
-.map-vignette {
   background: radial-gradient(ellipse at 45% 35%, rgba(0, 0, 0, 0) 30%, rgba(18, 10, 46, var(--night-vignette-alpha)) 100%);
 }
-.fireflies { z-index: 950; overflow: hidden; }
-.fireflies span {
+
+/* 夜晚螢火蟲：map.js 放在地圖的 fireflies 圖層、綁經緯度；大小固定像素，不擋點擊 */
+.firefly-pane, .firefly-pane * { pointer-events: none !important; }
+.firefly { background: none; border: none; }
+.firefly-fade {
   position: absolute;
+  left: calc(var(--firefly-size) / -2);
+  top: calc(var(--firefly-size) / -2);
+  opacity: 0;
+  transition-property: opacity;
+  transition-timing-function: ease;
+}
+.firefly-fade.show { opacity: 1; }
+.firefly-dot {
+  display: block;
   width: var(--firefly-size);
   height: var(--firefly-size);
   border-radius: 50%;
   background: var(--firefly-color);
   box-shadow: var(--firefly-glow);
   opacity: 0.15;
-  animation: firefly var(--firefly-period) ease-in-out infinite alternate;
+  animation-name: firefly;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  will-change: opacity, transform;
 }
 @keyframes firefly {
   from { opacity: 0.15; transform: translate(0, 0); }

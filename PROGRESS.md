@@ -29,7 +29,7 @@
   - 選單新增「外觀：自動／白天／夜晚」（點一下輪換，content.js MENU_TEXT.theme）
   - 配色：style.css 最上面 :root（白天）與 [data-theme="night"]（夜晚）；各畫面 --menu-*、--end-*、--breath-*、--note-* 改接共用變數；按鈕紙片框邊線改用 --paper-line-color（預設 --btn-border）；主要按鈕（擁抱、送出、分享、好呀、時間到確定）用 --btn-primary-*
   - S6：只做夜晚版（[data-theme="night"] .hug-screen）；白天上下色塊留給統一美編 B。注意：?layout 的 S6 視窗會把載入當下的數值寫在元素上，開著它時切換主題 S6 不會跟著換
-  - 夜晚地圖（map.js）：圖磚 voyager_nolabels ↔ dark_nolabels（setUrl）；疊色是自訂 pane nightTint（z 250，夾在底圖與樹之間，pane 本身做 color 混合）；暗角 .map-vignette、螢火蟲 #fireflies（數量、漂移在 map.js 的 FIREFLY）；推薦樹微光＝推薦樹上疊一張同圖的 DOM marker，CSS drop-shadow 來回
+  - 夜晚地圖（map.js）：圖磚 voyager_nolabels ↔ dark_nolabels（setUrl）；疊色是自訂 pane nightTint（z 250，夾在底圖與樹之間，pane 本身做 color 混合）；暗角 .map-vignette；推薦樹微光＝推薦樹上疊一張同圖的 DOM marker，CSS drop-shadow 來回
   - 夜晚樹圖示（tree-icons.js）：一般／低級／高級在 canvas 依原圖亮度換成 --night-tree-*（亮度第 95 百分位＝目標色，線條維持深色）；推薦樹、鬍子、愛心維持原色；用 file:// 開啟會讀不到像素而退回原圖（用 Live Server）
   - 夜間安全提醒：夜晚第一次看到地圖淡入、4 秒後淡出（map.js NIGHT_TIP_MS），每次開網頁一次
   - S5／S6 的樹：夜晚套 --night-img-filter；筆記本夜晚深色紙 #26204f
@@ -37,6 +37,7 @@
   - 紙紋：.paper-texture 疊在 #app 最上層（multiply，--paper-opacity-day／-night）
   - ?layout：地圖畫面多一個「夜晚與紙紋（S4）」視窗：夜晚樹三色、樹不透明度、疊色不透明度、暗角強度、紙紋白天／夜晚不透明度；「切換白天／夜晚」只在本次測試；按「複製」把 :root 數值貼回 style.css
   - 分享圖卡 PNG 維持白天配色（使用者同意）
+  - 12/18 螢火蟲改版（待手機測試）：放進地圖 fireflies 圖層（z 450）、綁經緯度跟著地圖移動；在畫面內隨機幾棵樹的 4 m 內產生；拖動或縮放結束（moveend）時畫面外的淡出移除、畫面內補到 10–15 顆並淡入；外層淡入淡出、內層閃爍與漂移；數量、離樹距離、閃爍週期、淡入淡出在 map.js 最上面的 FIREFLY
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
