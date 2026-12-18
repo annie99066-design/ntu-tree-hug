@@ -22,7 +22,7 @@ export const GUIDE_TEXT = {
   back: '返回',           // 從選單重看時，最後一頁的按鈕
   skip: 'skip',           // 第二次以後 S2 右上角（第一次與選單重看沒有）
   recordsBtn: '紀錄放哪？',
-  page2: '期末有點瘋？跟人 free hug 要勇氣，跟樹 tree hug，只要走過去。',
+  page2: '期末有點瘋？跟人 free hug 要勇氣，但 tree hug？只要你走過去。',
   page2En: 'Free hugs take courage. Tree hugs just take a walk.',
   page3Title: 'a tree hug？',
   // 姿勢圖還沒畫好時，顯示文字佔位（圖片放進 assets/guide/ 後自動顯示）
