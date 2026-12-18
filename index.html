@@ -44,8 +44,8 @@
   <!-- S2 第一次進入的說明（F2，筆記本風格）；第 2–4 頁由 guide.js 填入 -->
   <section id="s2" class="screen notebook guide-screen" hidden>
     <!-- 左上「紀錄放哪？」；右上 skip（只在第二次以後） -->
-    <button type="button" id="guide-records-btn" class="guide-records-btn"></button>
-    <button type="button" id="guide-skip" class="guide-skip" hidden></button>
+    <button type="button" id="guide-records-btn" class="guide-records-btn" data-icon="Note"></button>
+    <button type="button" id="guide-skip" class="guide-skip" data-icon="Arrow_Right_02" hidden></button>
     <div class="guide-page" data-page="2">
       <p id="guide-p2" class="guide-big guide-lines"></p>
       <p id="guide-p2-en" class="guide-en"></p>
@@ -107,7 +107,7 @@
     <div id="puck" class="puck" aria-hidden="true"></div>
 
     <!-- 選單按鈕（右上角） -->
-    <button type="button" id="btn-menu" class="menu-btn"></button>
+    <button type="button" id="btn-menu" class="menu-btn" data-icon="Book_Closed"></button>
 
     <!-- 上方提示列：定位提示、離三區太遠提示 -->
     <div id="map-hint" class="map-hint" hidden></div>
@@ -127,16 +127,16 @@
     <!-- 下方控制列 -->
     <div class="map-controls">
       <div class="locate-row">
-        <button type="button" id="btn-gps"></button>
+        <button type="button" id="btn-gps" data-icon="Track"></button>
         <button type="button" id="btn-tap"></button>
-        <button type="button" id="btn-landmark"></button>
+        <button type="button" id="btn-landmark" data-icon="Flag"></button>
       </div>
       <div class="recommend-row">
         <label class="solitude-toggle">
           <input type="checkbox" id="solitude-toggle">
-          <span id="solitude-label"></span>
+          <span id="solitude-label" data-icon="Skill_01"></span>
         </label>
-        <button type="button" id="btn-next"></button>
+        <button type="button" id="btn-next" data-icon="Arrow_Right_01"></button>
       </div>
       <p class="data-source" id="data-source"></p>
       <p class="data-source" id="map-attribution"></p>
@@ -148,7 +148,7 @@
     <div class="tree-stage">
       <img id="tree-image" src="data:," alt="">
       <button type="button" id="btn-back" class="btn-back"></button>
-      <button type="button" id="btn-hug" class="btn-hug"></button>
+      <button type="button" id="btn-hug" class="btn-hug" data-icon="Hand"></button>
     </div>
     <div id="tree-info" class="tree-info">
       <h2 id="tree-name-zh"></h2>
@@ -242,15 +242,33 @@
   <!-- 選單、S9 抱樹日記、關於（蓋在地圖上面；返回手勢逐層關閉） -->
   <section id="menu" class="screen menu-screen" hidden>
     <div class="menu-panel">
+      <!-- 右上角手繪感「×」；返回手勢也能關 -->
+      <button type="button" id="menu-close" class="menu-close no-paper" data-icon="Cross_02"></button>
       <h2 id="menu-title"></h2>
-      <button type="button" id="menu-guide"></button>
-      <button type="button" id="menu-armspan"></button>
-      <button type="button" id="menu-diary"></button>
-      <button type="button" id="menu-sound"></button>
-      <button type="button" id="menu-ambient"></button>
-      <button type="button" id="menu-theme"></button>
-      <button type="button" id="menu-about"></button>
-      <button type="button" id="menu-close" class="btn-ghost"></button>
+      <button type="button" id="menu-diary" data-icon="Pencil"></button>
+      <div class="menu-group">
+        <p id="menu-theme-label" class="menu-label"></p>
+        <div id="menu-theme" class="menu-segment" role="radiogroup">
+          <button type="button" class="no-paper" role="radio" data-mode="auto"></button>
+          <button type="button" class="no-paper" role="radio" data-mode="day" data-icon="SunnyCloudy"></button>
+          <button type="button" class="no-paper" role="radio" data-mode="night" data-icon="Moon"></button>
+        </div>
+      </div>
+      <div class="menu-group">
+        <p id="menu-sound-label" class="menu-label"></p>
+        <div class="menu-toggles">
+          <button type="button" id="menu-sound" class="menu-toggle no-paper" data-icon="Sparkles"></button>
+          <button type="button" id="menu-ambient" class="menu-toggle no-paper" data-icon="Leaf"></button>
+          <button type="button" id="menu-forest" class="menu-toggle no-paper" data-icon="Forest"></button>
+        </div>
+      </div>
+      <p class="menu-links">
+        <button type="button" id="menu-guide" class="menu-link no-paper"></button>
+        <span aria-hidden="true">·</span>
+        <button type="button" id="menu-armspan" class="menu-link no-paper"></button>
+        <span aria-hidden="true">·</span>
+        <button type="button" id="menu-about" class="menu-link no-paper"></button>
+      </p>
     </div>
   </section>
 

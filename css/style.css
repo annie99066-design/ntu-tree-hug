@@ -1641,3 +1641,149 @@ button.active { background: var(--btn-active-bg); }
   75% { opacity: 0.8; }
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
 }
+
+/* ===== 統一美編 B：圖示、選單改版、Kenney 邊框 ===== */
+/* 圖示（js/icons.js 設定 --icon）：CoMiGo SVG 當遮罩、顏色跟文字；有手繪檔時改用手繪圖 */
+.has-icon::before {
+  content: '';
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.3em;
+  vertical-align: -0.22em;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.has-icon:empty::before { margin: 0; }
+.has-icon.icon-hand::before {
+  background: var(--icon) center / contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
+}
+.locate-row button,
+.recommend-row button,
+#btn-hug {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 圖示放文字後面：換一棵 →、skip → */
+#btn-next, .guide-skip { display: inline-flex; flex-direction: row-reverse; align-items: center; }
+#btn-next::before, .guide-skip::before { margin: 0 0 0 0.3em; }
+/* 地圖右上角選單鈕：圖示在上、文字在下 */
+.menu-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 12px; }
+.menu-btn::before { margin: 0; width: 22px; height: 22px; }
+.diary-share { display: inline-flex; align-items: center; }
+
+/* 選單：同一頁分組 */
+.menu-panel { position: relative; gap: 14px; }
+.menu-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+}
+.menu-close.has-icon::before { position: absolute; inset: 8px; width: auto; height: auto; margin: 0; }
+#menu-diary {
+  width: 100%;
+  padding: 14px 10px;
+  font-size: 18px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  --paper-line-color: var(--btn-primary-text);
+}
+.menu-label { margin: 0 0 6px; font-size: 13px; color: var(--text-2); }
+.menu-segment {
+  display: flex;
+  border: 1.5px solid var(--btn-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.menu-segment button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 4px;
+  border-radius: 0;
+  font-size: 14px;
+  background: transparent;
+}
+.menu-segment button + button { border-left: 1.5px solid var(--btn-border); }
+.menu-segment button[aria-checked="true"] { background: var(--btn-primary-bg); color: var(--btn-primary-text); }
+.menu-toggles { display: flex; gap: 8px; }
+.menu-toggle {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 2px 8px;
+  border: 1.5px solid var(--btn-border);
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.3;
+  background: var(--btn-active-bg);
+}
+.menu-toggle::before { margin: 0; width: 26px; height: 26px; }
+.menu-toggle[aria-pressed="false"] { opacity: 0.55; background: transparent; }
+/* 關＝變暗＋斜線 */
+.menu-toggle[aria-pressed="false"]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  width: 36px;
+  height: 2px;
+  background: currentColor;
+  transform: translateX(-50%) rotate(-45deg);
+}
+.menu-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.menu-link { padding: 4px 2px; background: none; font-size: 12px; color: var(--text-2); text-decoration: underline; }
+
+/* Kenney 邊框（js/frames.js 產生 --frame-img-009／013／014；?layout 切換 data-btnframe／data-panelframe） */
+:root {
+  --frame-fill: #f4f1e0;   /* 邊框底色（白天米色） */
+  --frame-line: #34502c;   /* 邊框線（白天深綠） */
+  --frame-btn-w: 16px;     /* 按鈕框顯示寬度（9 切片的邊） */
+  --frame-panel-w: 16px;   /* 面板框顯示寬度 */
+}
+[data-theme="night"] { --frame-fill: #2a2358; --frame-line: #e3c46e; }
+html[data-btnframe="009"] { --frame-btn-img: var(--frame-img-009); }
+html[data-btnframe="013"] { --frame-btn-img: var(--frame-img-013); }
+/* 大層級按鈕：擁抱、送出、分享、調息開始、關閉提示、抱樹日記；紙片框的邊線與剪裁關掉 */
+html:is([data-btnframe="009"], [data-btnframe="013"]) :is(#btn-hug, #btn-end-submit, .share-btn-main, #btn-breath-yes, #btn-breath-ok, #menu-diary) {
+  border: var(--frame-btn-w) solid transparent !important;
+  border-image: var(--frame-btn-img) 32 fill / var(--frame-btn-w) / 0 stretch !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  clip-path: none !important;
+  color: var(--btn-text) !important;
+  min-height: 56px;
+  padding: 4px 14px !important;
+}
+html:is([data-btnframe="009"], [data-btnframe="013"]) :is(#btn-hug, #btn-end-submit, .share-btn-main, #btn-breath-yes, #btn-breath-ok, #menu-diary)::after { display: none; }
+/* 面板框：選單、地標清單、失敗提示、夜間提醒 */
+html[data-panelframe="014"] :is(.menu-panel, .landmark-panel, .tile-error, .night-tip) {
+  border: var(--frame-panel-w) solid transparent;
+  border-image: var(--frame-img-014) 32 fill / var(--frame-panel-w) / 0 stretch;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-panelframe="014"] .menu-panel { padding: 8px; }

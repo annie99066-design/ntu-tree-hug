@@ -157,10 +157,10 @@ export const HUG_TEXT = {
 export const BREATH_TEXT = {
   selectTitle: '想和樹一起呼吸多久？',
   minutes: (n) => `${n} 分鐘`,
-  soundNote: '提醒聲需要關閉靜音模式才聽得到',
-  soundLabel: '時間到播放提醒聲',
-  ambientOn: '背景聲：開',
-  ambientOff: '背景聲：關',
+  soundNote: '提醒鈴需要關閉靜音模式才聽得到',
+  soundLabel: '時間到播放提醒鈴',
+  ambientOn: '調息風聲：開',
+  ambientOff: '調息風聲：關',
   comfortNote: '如果覺得不舒服，就恢復自然呼吸',
   end: '結束',
   endLabel: '提前結束呼吸練習',  // 給螢幕閱讀器
@@ -205,12 +205,14 @@ export const MENU_TEXT = {
   diary: '抱樹日記',
   guide: '重看說明',
   armSpan: '修改臂展',
-  soundOn: '提醒聲：開',
-  soundOff: '提醒聲：關',
-  ambientOn: '背景聲：開',
-  ambientOff: '背景聲：關',
-  about: '關於與資料來源',
-  theme: { auto: '外觀：自動', day: '外觀：白天', night: '外觀：夜晚' },
+  about: '關於',
+  closeLabel: '關閉',
+  themeLabel: '外觀',
+  theme: { auto: '自動', day: '白天', night: '夜晚' },
+  soundLabel: '聲音',
+  chime: '提醒鈴',        // 調息時間到的鈴聲（原「提醒聲」）
+  wind: '調息風聲',      // 調息背景聲（原「背景聲」）
+  forest: '森林背景音',  // F12 全站背景音
   diaryTitle: '抱樹日記',
   diaryNote: '將日記存在本瀏覽器，無痕模式則不會保留。',
   treeNotFound: '這棵樹被妖精搬走了',

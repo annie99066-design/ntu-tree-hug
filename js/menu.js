@@ -4,9 +4,10 @@
 import { MENU_TEXT, SHARE_TEXT, RECORDS_TEXT, tagLabel } from './content.js';
 import { openGuideFromMenu, openArmSpanFromMenu } from './guide.js';
 import { createSharePanel } from './card.js';
-import { getDiary, getSoundOn, setSoundOn, getAmbientOn, setAmbientOn } from './storage.js';
+import { getDiary, getSoundOn, setSoundOn, getAmbientOn, setAmbientOn, getForestOn, setForestOn } from './storage.js';
+import { refreshForest } from './forest.js';
 import { hasTree, focusTree } from './map.js';
-import { getThemeModeSetting, cycleThemeMode } from './theme.js';
+import { getThemeModeSetting, setThemeModeSetting } from './theme.js';
 
 const $ = (id) => document.getElementById(id);
 // guide、armspan 蓋在選單上面，返回後露出選單
@@ -70,10 +71,15 @@ function openShare(entry) {
   sharePanel.show(entry);
 }
 
+// 外觀三段式（目前選項填色）與三個聲音開關（關＝變暗＋斜線）
 function updateSoundLabel() {
-  $('menu-sound').textContent = getSoundOn() ? MENU_TEXT.soundOn : MENU_TEXT.soundOff;
-  $('menu-ambient').textContent = getAmbientOn() ? MENU_TEXT.ambientOn : MENU_TEXT.ambientOff;
-  $('menu-theme').textContent = MENU_TEXT.theme[getThemeModeSetting()];
+  const mode = getThemeModeSetting();
+  $('menu-theme').querySelectorAll('button').forEach((b) => {
+    b.setAttribute('aria-checked', String(b.dataset.mode === mode));
+  });
+  $('menu-sound').setAttribute('aria-pressed', String(getSoundOn()));
+  $('menu-ambient').setAttribute('aria-pressed', String(getAmbientOn()));
+  $('menu-forest').setAttribute('aria-pressed', String(getForestOn()));
 }
 
 // 'YYYY-MM-DD' → 'M/D'；不是今年才加年份
@@ -150,6 +156,7 @@ function renderDiary() {
       share.type = 'button';
       share.className = 'diary-share';
       share.textContent = SHARE_TEXT.share;
+      share.dataset.icon = 'PaperPlane';
       share.addEventListener('click', () => openShare(entry));
       item.append(share);
       list.append(item);
@@ -158,13 +165,19 @@ function renderDiary() {
 }
 
 // ===== 初始化文案與事件 =====
-$('btn-menu').textContent = MENU_TEXT.button;
+$('btn-menu').textContent = MENU_TEXT.button; // 圖示（Book_Closed）在文字上方
 $('menu-title').textContent = MENU_TEXT.title;
 $('menu-guide').textContent = MENU_TEXT.guide;
 $('menu-armspan').textContent = MENU_TEXT.armSpan;
 $('menu-diary').textContent = MENU_TEXT.diary;
 $('menu-about').textContent = MENU_TEXT.about;
-$('menu-close').textContent = MENU_TEXT.close;
+$('menu-close').setAttribute('aria-label', MENU_TEXT.closeLabel);
+$('menu-theme-label').textContent = MENU_TEXT.themeLabel;
+$('menu-theme').querySelectorAll('button').forEach((b) => { b.textContent = MENU_TEXT.theme[b.dataset.mode]; });
+$('menu-sound-label').textContent = MENU_TEXT.soundLabel;
+$('menu-sound').textContent = MENU_TEXT.chime;
+$('menu-ambient').textContent = MENU_TEXT.wind;
+$('menu-forest').textContent = MENU_TEXT.forest;
 $('diary-back').textContent = MENU_TEXT.back;
 $('diary-title').textContent = MENU_TEXT.diaryTitle;
 $('diary-note').textContent = MENU_TEXT.diaryNote;
@@ -201,9 +214,16 @@ $('menu-ambient').addEventListener('click', () => {
   setAmbientOn(!getAmbientOn());
   updateSoundLabel();
 });
-// 外觀：自動 → 白天 → 夜晚（設定存 localStorage，畫面立即更新）
-$('menu-theme').addEventListener('click', () => {
-  cycleThemeMode();
+$('menu-forest').addEventListener('click', () => {
+  setForestOn(!getForestOn());
+  refreshForest();
+  updateSoundLabel();
+});
+// 外觀三段式：直接選自動／白天／夜晚（設定存 localStorage，畫面立即更新）
+$('menu-theme').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  setThemeModeSetting(btn.dataset.mode);
   updateSoundLabel();
 });
 [ 'menu-close', 'diary-back', 'about-back' ].forEach((id) => {

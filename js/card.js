@@ -227,6 +227,7 @@ export function createSharePanel({ closeLabel, onClose }) {
   const btnShare = document.createElement('button');
   btnShare.type = 'button';
   btnShare.className = 'share-btn share-btn-main';
+  btnShare.dataset.icon = 'PaperPlane';
   const btnClose = document.createElement('button');
   btnClose.type = 'button';
   btnClose.className = 'share-btn';

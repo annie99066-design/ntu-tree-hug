@@ -68,7 +68,14 @@ export function getThemeModeSetting() {
   return getThemeMode();
 }
 
-// 選單「外觀」：自動 → 白天 → 夜晚 → 自動
+// 選單「外觀」三段式：直接設成指定模式（auto／day／night）
+export function setThemeModeSetting(mode) {
+  if (!MODES.includes(mode)) return;
+  setThemeMode(mode);
+  applyTheme(true);
+}
+
+// 舊版單擊循環：自動 → 白天 → 夜晚 → 自動（目前選單不再使用）
 export function cycleThemeMode() {
   const mode = getThemeMode();
   const next = MODES[(MODES.indexOf(mode) + 1) % MODES.length];

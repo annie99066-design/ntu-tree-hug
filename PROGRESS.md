@@ -40,6 +40,15 @@
   - 12/19 底圖 keepBuffer 由預設 2 改為 4（map.js 的 BASEMAP.options），快速拖動時較少空白；updateWhenIdle 維持預設（手機停下才載入）
   - 12/18 螢火蟲第 3 版（待手機測試；取代「綁在樹附近」）：滿版 #fireflies（z 950，地圖上、控制列下），數量依畫面面積 15–20 顆；每顆記經緯度，拖動與雙指縮放時每一格換算螢幕位置（translate3d），超出邊界從另一側繞回；點兩下／按鈕縮放時依 zoomanim 算目標位置、0.25 秒滑過去；縮小結束時中間多的淡出、邊緣補新的；數值在 map.js 最上面的 FIREFLY
 
+- 12/19：統一美編 B（待手機測試；分 A／B／C／D 四次 commit）
+  - A 地圖：新增 js/clouds.js（白天雲朵 3 朵，視差 CLOUD.parallax 0.3，出界繞回，縮放不跟著縮；數值在檔案最上面；影子用一般半透明深綠，因為雲層有自己的堆疊層，multiply 混不到底圖）；樹圖示縮放：縮放 17 縮小到 14 px（ICON_SIZES）、縮放 16 才改色點、推薦樹 36／36／112／152（縮小約 2.5 倍、放大約 4 倍）；疊放依緯度，推薦樹換了會整批重排（map.js sortTreeLayers），「我」是 DOM 圖層本來就在最上；按鈕文字改成「GPS 定位／點地圖／選地標」；.basemap-tint 濾鏡改成 --day-tile-*，?layout 視窗（現在叫「地圖調整（S4）」）可調，按「複製」貼回
+  - B：S6 白天上下色塊照數值清單；S8 標題 ☐ 加勾勾擦出動畫（end.js replayCheck，勾勾用 CoMiGo Tick_02 當遮罩由左往右擦；分享圖卡仍用文字 ☑）；地圖左上角標題 Free Hug, Tree Hug（Gochi Hand）＋Puck 彩蛋（js/puck.js，2 秒內連點 5 下；數值在檔案最上面）；提示列往下讓出標題
+  - C：js/forest.js（F12 森林背景音，程式產生；storage.js getForestOn／setForestOn；breath.js 的 openBreath／closeBreath 呼叫 setForestDucked）
+  - D：選單改版（index.html／menu.js／style.css 最下面）：抱樹日記大按鈕、外觀三段式（theme.js setThemeModeSetting）、聲音三開關（提醒鈴／調息風聲／森林背景音，關＝變暗＋斜線）、底部連結列、右上角 × ；調息畫面開關文字改「調息風聲」
+  - D 圖示：js/icons.js，元素加 data-icon="Hand" 就畫 CoMiGo SVG（遮罩、跟文字色）。已換：擁抱、換一棵、獨處模式、GPS 定位、選地標、選單、抱樹日記、外觀、三個聲音開關、關閉、skip、紀錄放哪？、分享。手繪檔優先：把圖放進 assets/icons/名稱.png（名稱同 SPEC 對應表，如 Hand.png），再把名稱加進 icons.js 的 HAND_DRAWN（不逐一探測，避免 Console 出現 404 紅字）
+  - D 邊框：js/frames.js 把 Kenney Panel＋Border（Double）依主題染色疊成一張，style.css 用 border-image（9 切片 32）畫在大層級按鈕（擁抱、送出、分享、調息開始、確定、抱樹日記）與面板（選單、地標清單、失敗提示、夜間提醒）。?layout 視窗可切換「按鈕框：紙片／009／013」「面板框：無／014」與框寬；預設仍是紙片／無，選定後改 frames.js 的 DEFAULT_BTN_FRAME、DEFAULT_PANEL_FRAME（複製內容最後一行會標出目前選的框）
+  - 未做（SPEC 12/19 新增、不在這次要求內）：S2 第 3 頁改用圖示（Hand／Pillow／Skill_16／Eye_Open）、S3 臂展小人改用 me-01
+
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
 - 已完成：

@@ -11,6 +11,8 @@ import { initPaperButtons } from './paper.js';
 import './menu.js';
 import './puck.js';
 import { initForest } from './forest.js';
+import { initIcons } from './icons.js';
+import { initFrames } from './frames.js';
 
 initTheme();
 initForest(); // 森林背景音：第一次點擊後才開始
@@ -24,6 +26,10 @@ if (new URLSearchParams(location.search).has('layout')) {
 
 // 所有按鈕套用手繪感紙片框（之後新增的按鈕也會自動套用）
 initPaperButtons();
+
+// 圖示（data-icon）與 Kenney 邊框（?layout 可切換比較）
+initIcons();
+initFrames();
 
 // 網址加上 ?dev 可跳過開場動畫（只供開發測試）
 const isDev = new URLSearchParams(location.search).has('dev');

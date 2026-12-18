@@ -1,4 +1,5 @@
 import { fitPhrase } from './hug.js';
+import { setFrames } from './frames.js';
 
 // 開發用：版面調整視窗（網址加 ?layout 才會載入，正式畫面不出現）
 // 「拖曳模式」開啟時，直接在 S6 畫面上拖動元素；也可以用滑桿微調；顏色、透明度、圓角也在這裡調
@@ -348,6 +349,9 @@ const NIGHT_CONTROLS = [
   { name: '--day-tile-saturate', label: '飽和度 saturate', min: 0, max: 2, step: 0.01, unit: '' },
   { name: '--day-tile-brightness', label: '亮度 brightness', min: 0.7, max: 1.3, step: 0.01, unit: '' },
   { name: '--day-tile-contrast', label: '對比 contrast', min: 0.6, max: 1.4, step: 0.01, unit: '' },
+  { group: 'Kenney 邊框寬度' },
+  { name: '--frame-btn-w', label: '按鈕框寬', min: 6, max: 28, step: 1, unit: 'px' },
+  { name: '--frame-panel-w', label: '面板框寬', min: 6, max: 28, step: 1, unit: 'px' },
   { group: '夜晚樹圖示' },
   color('--night-tree-normal', '一般'),
   color('--night-tree-low', '低級避雷'),
@@ -374,6 +378,17 @@ export function initNightPanel() {
     <div class="body">
       <div class="row-btns">
         <button type="button" data-act="theme">切換白天／夜晚</button>
+      </div>
+      <h4>按鈕框（擁抱、送出、分享、日記等）</h4>
+      <div class="row-btns">
+        <button type="button" data-btnframe="paper">紙片</button>
+        <button type="button" data-btnframe="009">009</button>
+        <button type="button" data-btnframe="013">013</button>
+      </div>
+      <h4>面板框（選單、地標清單）</h4>
+      <div class="row-btns">
+        <button type="button" data-panelframe="none">無</button>
+        <button type="button" data-panelframe="014">014</button>
       </div>
       <div class="sliders"></div>
       <div class="row-btns">
@@ -404,6 +419,11 @@ export function initNightPanel() {
     redrawTimer = setTimeout(() => window.dispatchEvent(new Event('nightsettingschange')), 120);
   };
 
+  // 複製的內容：:root 數值＋目前選的邊框（框款式不是 CSS 變數，另外用註解標出）
+  function updateOutput() {
+    output.value = `:root {\n${items.map((it) => `  ${it.name}: ${values[it.name]}${it.unit};`).join('\n')}\n}\n/* 按鈕框：${root.dataset.btnframe || 'paper'}　面板框：${root.dataset.panelframe || 'none'} */`;
+  }
+
   function setValue(c, v) {
     if (c.type !== 'color') v = Number(Math.min(c.max, Math.max(c.min, v)).toFixed(3));
     values[c.name] = v;
@@ -411,7 +431,7 @@ export function initNightPanel() {
     inputs[c.name].value = v;
     labels[c.name].textContent = v + c.unit;
     if (c.type === 'color' || c.trees) notifyTrees();
-    output.value = `:root {\n${items.map((it) => `  ${it.name}: ${values[it.name]}${it.unit};`).join('\n')}\n}`;
+    updateOutput();
   }
 
   NIGHT_CONTROLS.forEach((c) => {
@@ -433,8 +453,23 @@ export function initNightPanel() {
     input.addEventListener('input', () => setValue(c, c.type === 'color' ? input.value : Number(input.value)));
   });
   items.forEach((c) => setValue(c, defaults[c.name]));
+  // 目前選的邊框按鈕亮起來
+  panel.querySelectorAll('[data-btnframe],[data-panelframe]').forEach((b) => {
+    const key = b.dataset.btnframe ? 'btnframe' : 'panelframe';
+    b.classList.toggle('on', root.dataset[key] === b.dataset[key]);
+  });
 
   panel.addEventListener('click', (e) => {
+    const ds = e.target.dataset || {};
+    if (ds.btnframe || ds.panelframe) {
+      setFrames({ btn: ds.btnframe, panel: ds.panelframe });
+      panel.querySelectorAll('[data-btnframe],[data-panelframe]').forEach((b) => {
+        const key = b.dataset.btnframe ? 'btnframe' : 'panelframe';
+        b.classList.toggle('on', root.dataset[key] === b.dataset[key]);
+      });
+      updateOutput();
+      return;
+    }
     const act = e.target.dataset?.act;
     if (act === 'fold') {
       body.hidden = !body.hidden;
