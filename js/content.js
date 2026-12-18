@@ -10,7 +10,6 @@ export const INTRO_TEXT = {
   todo: '☐ 今日事項：一個抱抱',
   todoEn: "Today's to-do: one hug, be silly",
   hint: '點一下繼續 · tap to continue',
-  skip: 'skip', // 第二次以後右上角（F1）
   // 第一次：葉子停留後先出第 1 句字幕（F1），點一下進 S2
   caption: '一片葉子輕輕落在你頭上——或許，祂在等待一個抱抱？',
   captionEn: 'A leaf landed on you. Perhaps someone is waiting for a hug?',
@@ -21,6 +20,7 @@ export const GUIDE_TEXT = {
   tapHint: '點一下 · tap',
   dotLabel: (n) => `第 ${n} 頁`, // 小圓點的無障礙名稱（畫面上不顯示）
   back: '返回',           // 從選單重看時，最後一頁的按鈕
+  skip: 'skip',           // 第二次以後 S2 右上角（第一次與選單重看沒有）
   recordsBtn: '紀錄放哪？',
   page2: '期末有點瘋？跟人 free hug 要勇氣，跟樹 tree hug，只要走過去。',
   page2En: 'Free hugs take courage. Tree hugs just take a walk.',

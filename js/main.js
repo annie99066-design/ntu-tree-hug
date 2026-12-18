@@ -39,16 +39,19 @@ function enterMap() {
   flushPending();
 }
 
-// 第一次（F2）：S1 字幕 → S2 第 2–4 頁 → S3 臂展 → 淡回 S1 停留循環、今日事項 → S4
-// 走到 S4 才記「看過說明」；中途關掉網頁，下次重新走完整流程
-function startFirstFlow() {
+// 開場之後（F2）：
+//   第一次：S1 字幕 → S2 第 2–4 頁 → S3 臂展 → 淡回 S1 停留循環、今日事項 → S4（全程不能跳過）
+//   第二次以後：S1 字幕 → S2 第 2–4 頁（可 skip）→ 淡回 S1 停留循環、今日事項 → S4
+// 走到 S4 才記「看過說明」；第一次中途關掉網頁，下次重新走完整流程
+function startStoryFlow(firstTime) {
   startGuideFlow({
-    // S3 還蓋著：S1 接著播停留循環（不重播飄落、不停第 1 格），在 S3 底下顯示
+    withArmSpan: firstTime, // 第二次以後不經過 S3（臂展從選單改）
+    // S2／S3 還蓋著：S1 接著播停留循環（不重播飄落、不停第 1 格），在底下顯示
     beforeLeave: () => {
       prepareIntroIdle();
       document.getElementById('s1').hidden = false;
     },
-    // S3 淡出完成，房間已露出：淡入今日事項，點一下進 S4
+    // 上面那層淡出完成，房間已露出：淡入今日事項，點一下進 S4（今日事項不能跳過）
     afterLeave: () => {
       fadeInIntroTodo(() => {
         setSeenGuide();
@@ -67,8 +70,8 @@ if (isDev) {
   loadImages(INTRO_IMAGES).then(() => {
     hideLoading();
     showScreen('s1');
-    // 第二次以後：動畫 → 今日事項 → S4
+    // 開場每次都完整播放；點第 1 句字幕後進 S2
     const firstTime = !getSeenGuide();
-    startIntro(enterMap, { firstTime, onCaption: startFirstFlow });
+    startIntro(() => startStoryFlow(firstTime));
   });
 }

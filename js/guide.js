@@ -1,6 +1,8 @@
 // F2 說明（S2 第 2–4 頁、「紀錄放哪？」面板）與 F3 臂展設定（S3）
-// 兩種打開方式：
-//   第一次流程：main.js 呼叫 startGuideFlow()；S2 → S3 →（交回 main.js）回到 S1 今日事項
+// 打開方式：
+//   開場之後（每次都有）：main.js 呼叫 startGuideFlow()
+//     第一次：S2 → S3 →（交回 main.js）回到 S1 今日事項；全程不能跳過
+//     第二次以後：S2 →（交回 main.js）回到 S1 今日事項；S2 右上角有 skip
 //   從選單：menu.js 先 pushState（guide／armspan），再呼叫 openGuideFromMenu()／openArmSpanFromMenu()；
 //           返回手勢回選單（瀏覽紀錄由 popstate 處理）
 import { GUIDE_TEXT, RECORDS_TEXT, ARMSPAN_TEXT } from './content.js';
@@ -15,13 +17,13 @@ const ME_HUE_RANGE = 15;     // 臂展小人顏色變化幅度（度）：130 cm
 const $ = (id) => document.getElementById(id);
 const pages = [...document.querySelectorAll('#s2 .guide-page')];
 
-let guideMode = null;     // 'first'｜'menu'｜null（S2 沒打開）
+let guideMode = null;     // 'first'（第一次）｜'again'（第二次以後，可 skip）｜'menu'｜null（S2 沒打開）
 let armMode = null;       // 'first'｜'menu'｜null（S3 沒打開）
 let pageIndex = 0;
 let maxSeen = 0;          // 看過的最後一頁（小圓點只能點看過的頁）
 let canTap = false;
-let onGuideDone = null;
-let armHooks = null;      // 第一次流程：{ beforeLeave, afterLeave }
+let roomHooks = null;     // 開場之後的流程：{ beforeLeave, afterLeave }
+let leaving = false;      // 正在回到房間（避免 skip 與點畫面重複觸發）
 
 /* ===== 畫面淡入淡出 ===== */
 function fadeOut(el) {
@@ -78,6 +80,8 @@ function showPage(i) {
   const menuLast = guideMode === 'menu' && last;
   $('guide-back').hidden = !menuLast;
   $('guide-tap').hidden = menuLast;
+  // skip 只在第二次以後；第一次與選單重看都沒有
+  $('guide-skip').hidden = guideMode !== 'again';
   setTimeout(() => { canTap = true; }, PAGE_FADE_MS);
 }
 
@@ -88,26 +92,45 @@ function onGuideTap(e) {
   } else if (guideMode === 'first') {
     canTap = false;
     guideMode = null;
-    onGuideDone?.();
+    goArmSpan();
+  } else if (guideMode === 'again') {
+    canTap = false;
+    returnToRoom($('s2'));
   }
 }
 
-// 第一次流程：S1 點字幕後呼叫；S1 淡出 → S2 淡入，走完淡入 S3
-// S3 按「出發去抱樹！」：先呼叫 hooks.beforeLeave()（在 S3 底下把 S1 準備好並顯示），
-// S3 再淡出直接露出 S1，淡出完成後呼叫 hooks.afterLeave()
+// 第一次：S2 第 4 頁之後進 S3
+async function goArmSpan() {
+  await fadeOut($('s2'));
+  armMode = 'first';
+  initArmSpan();
+  await fadeIn($('s3'));
+}
+
+// 回到房間（S3 結束、第二次以後 S2 走完或按 skip 共用）：
+// 上面那層（S2／S3，z-index 較高、不透明）還完整蓋著時，先呼叫 beforeLeave 在底下準備好 S1，
+// 再淡出上面那層，直接露出正在播停留循環的房間；淡出完成後呼叫 afterLeave（淡入今日事項）
+async function returnToRoom(el) {
+  if (leaving || !roomHooks) return;
+  leaving = true;
+  guideMode = null;
+  armMode = null;
+  roomHooks.beforeLeave?.();
+  await fadeOut(el);
+  leaving = false;
+  roomHooks.afterLeave?.();
+}
+
+// 開場點字幕後呼叫：S1 淡出 → S2 淡入
+// hooks.withArmSpan：true＝第一次（S2 → S3，不能跳過）；false＝第二次以後（S2 → 房間，可 skip）
+// hooks.beforeLeave／afterLeave：見 returnToRoom()
 export async function startGuideFlow(hooks) {
-  guideMode = 'first';
+  roomHooks = hooks;
+  guideMode = hooks.withArmSpan ? 'first' : 'again';
   await fadeOut($('s1'));
   maxSeen = 0;
   showPage(0);
   fadeIn($('s2'));
-  onGuideDone = async () => {
-    await fadeOut($('s2'));
-    armMode = 'first';
-    initArmSpan();
-    armHooks = hooks;
-    await fadeIn($('s3'));
-  };
 }
 
 // 從選單「重看說明」：menu.js 已 pushState({screen:'guide'})
@@ -164,10 +187,7 @@ async function onArmOk() {
   }
   if (armMode !== 'first') return;
   saveArmSpan();
-  armMode = null;
-  armHooks?.beforeLeave?.(); // S3（z-index 較高、不透明）還完整蓋著，S1 在底下準備好
-  await fadeOut($('s3'));
-  armHooks?.afterLeave?.();
+  returnToRoom($('s3'));
 }
 
 /* ===== 返回手勢 ===== */
@@ -197,6 +217,7 @@ $('guide-p4-source').textContent = GUIDE_TEXT.page4Source;
 $('guide-p4').textContent = GUIDE_TEXT.page4;
 $('guide-tap').textContent = GUIDE_TEXT.tapHint;
 $('guide-back').textContent = GUIDE_TEXT.back;
+$('guide-skip').textContent = GUIDE_TEXT.skip;
 pages.forEach((page) => { page.style.transition = `opacity ${PAGE_FADE_MS}ms ease`; });
 
 // 姿勢圖：圖沒載到（還沒畫好）時顯示文字佔位；放進 assets/guide/ 後自動顯示
@@ -238,6 +259,9 @@ updateArmPreview();
 
 $('s2').addEventListener('click', onGuideTap);
 $('guide-records-btn').addEventListener('click', openRecords);
+$('guide-skip').addEventListener('click', () => {
+  if (guideMode === 'again') returnToRoom($('s2'));
+});
 $('guide-back').addEventListener('click', () => history.back());
 $('records-close').addEventListener('click', () => history.back());
 range.addEventListener('input', updateArmPreview);

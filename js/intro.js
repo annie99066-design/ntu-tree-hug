@@ -1,7 +1,5 @@
-// F1 開場動畫（S1）：房間、小人坐姿循環、葉子飄落後停留循環，最後淡入文字
-// 第二次以後：淡入待辦清單「今日事項」，點一下進 S4
-// 第一次：淡入第 1 句字幕，點一下進 S2；S3 之後用 prepareIntroIdle()＋fadeInIntroTodo() 回到停留循環、淡入今日事項
-// 第二次以後右上角有 skip：同樣用 prepareIntroIdle()＋fadeInIntroTodo()
+// F1 開場動畫（S1）：房間、小人坐姿循環、葉子飄落後停留循環，最後淡入第 1 句字幕；每次都完整播放，不能跳過
+// 點字幕進 S2；之後從 S2／S3 回到房間時，用 prepareIntroIdle()＋fadeInIntroTodo() 接著播停留循環、淡入今日事項
 import { INTRO_TEXT } from './content.js';
 import { unlockAudio } from './breath.js';
 
@@ -82,12 +80,11 @@ function hideTextNow(box) {
   box.classList.remove('show');
 }
 
-// 步驟一：把 S1 準備成「房間＋坐姿循環＋葉子停在頭上」，清掉字幕與 skip（不改 S1 的 hidden，由呼叫端決定）
+// 步驟一：把 S1 準備成「房間＋坐姿循環＋葉子停在頭上」，清掉字幕（不改 S1 的 hidden，由呼叫端決定）
 export function prepareIntroIdle() {
   forceIdle = true;
   hideTextNow($('intro-caption'));
   hideTextNow($('intro-text'));
-  $('intro-skip').hidden = true;
   resume();
 }
 
@@ -96,8 +93,8 @@ export function fadeInIntroTodo(onDone) {
   showTodo(onDone);
 }
 
-// options.firstTime：true 時出第 1 句字幕，點一下呼叫 options.onCaption（動畫先停住，S1 不關閉）
-export function startIntro(onDone, options = {}) {
+// 點第 1 句字幕時呼叫 onCaption（動畫先停住，S1 不關閉）
+export function startIntro(onCaption) {
   const room = $('intro-room');
   const sitLayer = $('intro-sit');
   const leafLayer = $('intro-leaf');
@@ -113,17 +110,6 @@ export function startIntro(onDone, options = {}) {
   $('intro-caption-zh').textContent = INTRO_TEXT.caption;
   $('intro-caption-en').textContent = INTRO_TEXT.captionEn;
   $('intro-caption-hint').textContent = INTRO_TEXT.hint;
-
-  // 第二次以後才有 skip：跳到停留循環、淡入今日事項（今日事項不跳過）；這一下解鎖音訊
-  const skip = $('intro-skip');
-  skip.textContent = INTRO_TEXT.skip;
-  skip.hidden = !!options.firstTime;
-  skip.addEventListener('click', (e) => {
-    e.stopPropagation(); // 不算成點畫面
-    unlockAudio();
-    prepareIntroIdle();
-    fadeInIntroTodo(onDone);
-  }, { once: true });
 
   const leafFallMs = (LEAF_FRAMES.length / LEAF_FPS) * 1000;
   const textAt = START_HOLD_MS + leafFallMs + HOLD_MS;
@@ -165,19 +151,14 @@ export function startIntro(onDone, options = {}) {
       shownLeaf = show(shownLeaf, leafImgs[leafIndex]);
     }
 
-    // 文字出現前點畫面不反應；skip 或回到停留循環後不再自動出文字
+    // 文字出現前點畫面不反應；回到停留循環後不再自動出文字
     if (!textShown && !forceIdle && t >= textAt) {
       textShown = true;
-      if (options.firstTime) {
-        fadeInText($('intro-caption'), () => {
-          pause();
-          unlockAudio(); // 這一下解鎖音訊（之後提醒聲才放得出來）
-          options.onCaption?.();
-        });
-      } else {
-        $('intro-skip').hidden = true;
-        showTodo(onDone);
-      }
+      fadeInText($('intro-caption'), () => {
+        pause();
+        unlockAudio(); // 這一下解鎖音訊（之後提醒聲才放得出來）
+        onCaption();
+      });
     }
     rafId = requestAnimationFrame(frame);
   }

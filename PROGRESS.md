@@ -20,7 +20,8 @@
   - 中文手寫字型：使用者決定先不處理，之後美編再調（霞鶩文楷、芫荽都源自 Klee One，看起來像楷書；粉圓未選）
 - 12/18：F1、F2 修正（待手機測試）
   - 修正 S3 → 今日事項閃回：原因是 S3 先淡出（露出底色）、S1 才淡入，且淡入時第 1 句字幕還在、動畫停在舊格；改為先在 S3 底下準備好 S1（prepareIntroIdle：停留循環、清字幕），S3 淡出直接露出房間，再 fadeInIntroTodo
-  - S2 頁數小圓點（看過的頁可點）；開場先停 sit-01 約 1 秒（intro.js START_HOLD_MS）；第二次以後右上角 skip（共用 prepareIntroIdle＋fadeInIntroTodo）；關於頁每段前加空心小圓
+  - S2 頁數小圓點（看過的頁可點）；開場先停 sit-01 約 1 秒（intro.js START_HOLD_MS）；skip 改到 S2（見下一行）；關於頁每段前加空心小圓
+  - skip 搬家：開場動畫每次完整播放、結尾一律第 1 句字幕 → S2；第一次 S2 → S3 → 今日事項（不能跳過），第二次以後 S2 → 今日事項（不經 S3，S2 右上角 skip）；回到房間共用 guide.js 的 returnToRoom()；「紀錄放哪？」移到左上角
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔

@@ -33,8 +33,6 @@
       <p id="intro-todo-en" class="intro-todo-en"></p>
       <p id="intro-hint" class="intro-hint"></p>
     </div>
-    <!-- 第二次以後：右上角 skip（F1） -->
-    <button type="button" id="intro-skip" class="intro-skip" hidden></button>
     <!-- 第一次：第 1 句字幕（F1），點一下進 S2 -->
     <div id="intro-caption" class="intro-text intro-caption">
       <p id="intro-caption-zh" class="intro-caption-zh"></p>
@@ -45,7 +43,9 @@
 
   <!-- S2 第一次進入的說明（F2，筆記本風格）；第 2–4 頁由 guide.js 填入 -->
   <section id="s2" class="screen notebook guide-screen" hidden>
+    <!-- 左上「紀錄放哪？」；右上 skip（只在第二次以後） -->
     <button type="button" id="guide-records-btn" class="guide-records-btn"></button>
+    <button type="button" id="guide-skip" class="guide-skip" hidden></button>
     <div class="guide-page" data-page="2">
       <p id="guide-p2" class="guide-big"></p>
       <p id="guide-p2-en" class="guide-en"></p>
