@@ -1,19 +1,22 @@
 // F4 地圖（S4）：樹點、區域、地標、定位、圖磚失敗提示
-import { MAP_TEXT, DATA_SOURCE, MAP_ATTRIBUTION } from './content.js';
+import { MAP_TEXT, DATA_SOURCE, MAP_ATTRIBUTION, NIGHT_TEXT } from './content.js';
 import { getFootprints, getArmSpan, setArmSpan, normalizeArmSpan } from './storage.js';
 import { recommendTree, nextTree, getRanking, distanceM } from './recommend.js';
 import { openTreeScreen } from './hug.js';
 import { CARTO_API_KEY } from './config.js';
-import { TreeMarker, loadTreeIcons, iconSize, dotStyle } from './tree-icons.js';
+import { TreeMarker, loadTreeIcons, iconSize, dotStyle, clearIconCache } from './tree-icons.js';
+import { isNight } from './theme.js';
 
 /* ===== 風格設定（之後換手繪風格時只改這一區） ===== */
 
 // 底圖設定：目前用 CARTO Voyager 無文字版（備案）；之後可能換成手繪插畫疊圖（L.imageOverlay）
 // url 為 null 時不載入圖磚，只顯示 #map 的淡綠底色
 // className 對應 style.css 的調色濾鏡；版權標示文字在 content.js 的 MAP_ATTRIBUTION
+// 白天 voyager_nolabels、夜晚 dark_nolabels（同一把 key）；切換主題時換圖磚
+const tileUrl = (style) => `https://{s}.basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}{r}.png`
+  + (CARTO_API_KEY ? `?key=${CARTO_API_KEY}` : '');
 const BASEMAP = {
-  url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png'
-    + (CARTO_API_KEY ? `?key=${CARTO_API_KEY}` : ''),
+  url: { day: tileUrl('voyager_nolabels'), night: tileUrl('dark_nolabels') },
   options: {
     subdomains: 'abcd',
     maxZoom: 19,
@@ -43,6 +46,17 @@ const ME_ICON = {
   iconAnchor: [Math.round(ME_SIZE * 0.52), Math.round(ME_SIZE * 0.77)],
 };
 
+// 夜晚：螢火蟲（外觀在 style.css 的 --firefly-*）、推薦樹微光（--glow-*）、安全提醒
+const FIREFLY = {
+  count: 10,
+  driftX: 4,        // 左右漂移 ±px
+  driftY: 6,        // 往上漂移 0 ～ px
+  periodJitter: 0.25, // 每顆週期 ±25%
+  margin: 0.06,     // 離畫面邊緣（比例）
+};
+const NIGHT_TIP_MS = 4000;  // 安全提醒顯示多久（不含淡入淡出）
+const NIGHT_TINT_PANE_Z = 250; // 疊色圖層：在底圖（200）之上、樹（400）之下
+
 /* ===== 數值設定 ===== */
 const MAP_LIMITS = {
   boundsPad: 0.3,  // 可移動範圍：三區外框再往外加 30%
@@ -66,6 +80,10 @@ let userLatLng = null;
 let userMarker = null;
 let tapMode = false;
 let distanceMarker = null;
+let baseLayer = null;
+let tintBox = null;      // 夜晚疊色方塊（跟著畫面，不跟著地圖移動）
+let glowMarker = null;   // 夜晚推薦樹微光
+let nightTipShown = false; // 每次開啟網頁只出現一次
 
 const $ = (id) => document.getElementById(id);
 
@@ -121,6 +139,7 @@ export async function initMap() {
 
   map.on('click', onMapClick);
   map.on('zoomend', placeDistance);
+  setupNight();
   startGps();
 }
 
@@ -135,7 +154,8 @@ function setupBounds(zones) {
 /* ===== 底圖與圖磚失敗提示 ===== */
 function addBasemap() {
   if (!BASEMAP.url) return;
-  const layer = L.tileLayer(BASEMAP.url, BASEMAP.options).addTo(map);
+  const layer = L.tileLayer(BASEMAP.url[isNight() ? 'night' : 'day'], BASEMAP.options).addTo(map);
+  baseLayer = layer;
 
   let errorCount = 0;
   let loadedCount = 0;
@@ -213,10 +233,12 @@ export function highlightRecommended(tree, distanceM, options = {}) {
   if (!tree) {
     distanceMarker?.remove();
     distanceMarker = null;
+    placeGlow();
     return;
   }
   refreshTreeStyle(tree.id);
   markerById.get(tree.id)?.bringToFront();
+  placeGlow();
   if (options.zoom) {
     map.setView([tree.lat, tree.lng], Math.min(MAP_LIMITS.maxZoom, Math.max(map.getZoom(), FOCUS_ZOOM)));
   } else {
@@ -269,6 +291,103 @@ function placeDistance() {
 // 距離四捨五入到 10 m，最少顯示 10 m
 function roundDistance(m) {
   return Math.max(10, Math.round(m / 10) * 10);
+}
+
+/* ===== 夜晚：底圖疊色、推薦樹微光、螢火蟲、安全提醒 ===== */
+function setupNight() {
+  // 疊色圖層：圖層本身做 color 混合，才會和底圖混色；不蓋到樹與「我」
+  const pane = map.createPane('nightTint');
+  pane.style.zIndex = NIGHT_TINT_PANE_Z;
+  pane.classList.add('night-tint-pane');
+  tintBox = L.DomUtil.create('div', '', pane);
+  map.on('move zoomend viewreset resize', placeTint);
+  placeTint();
+
+  map.on('zoomend', placeGlow);
+  makeFireflies();
+  $('night-tip-text').textContent = NIGHT_TEXT.tip;
+  $('night-tip-en').textContent = NIGHT_TEXT.tipEn;
+  showNightTip();
+
+  window.addEventListener('themechange', onThemeChange);
+  // ?layout 調整夜晚樹顏色時：重畫樹
+  window.addEventListener('nightsettingschange', refreshAllTrees);
+}
+
+// 疊色方塊蓋住整個畫面（往外多留半個畫面，拖曳時不露邊）
+function placeTint() {
+  if (!tintBox) return;
+  const size = map.getSize();
+  const topLeft = map.containerPointToLayerPoint([-size.x / 2, -size.y / 2]);
+  L.DomUtil.setPosition(tintBox, topLeft);
+  tintBox.style.width = `${size.x * 2}px`;
+  tintBox.style.height = `${size.y * 2}px`;
+}
+
+// 推薦樹上疊一張同樣的圖，用 CSS 做光暈來回（只在夜晚顯示）
+function placeGlow() {
+  const tree = recommendedId && trees.find((t) => t.id === recommendedId);
+  if (!tree) {
+    glowMarker?.remove();
+    glowMarker = null;
+    return;
+  }
+  const size = iconSize(map.getZoom(), 'recommend');
+  const icon = L.divIcon({
+    className: 'recommend-glow night-only',
+    html: '<img src="assets/trees/tree-recommend.png" alt="">',
+    iconSize: [size, size],
+    iconAnchor: [Math.round(size * 0.43), Math.round(size * 0.90)], // 和 tree-icons.js 的推薦圖定位點相同
+  });
+  if (!glowMarker) {
+    glowMarker = L.marker([tree.lat, tree.lng], { icon, interactive: false, keyboard: false, zIndexOffset: -1000 }).addTo(map);
+  } else {
+    glowMarker.setLatLng([tree.lat, tree.lng]);
+    glowMarker.setIcon(icon);
+  }
+}
+
+function makeFireflies() {
+  const box = $('fireflies');
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const base = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--firefly-period')) || 3.2;
+  for (let i = 0; i < FIREFLY.count; i++) {
+    const dot = document.createElement('span');
+    const m = FIREFLY.margin * 100;
+    dot.style.left = `${rand(m, 100 - m)}%`;
+    dot.style.top = `${rand(m + 8, 100 - m - 22)}%`; // 避開上方卡片與下方控制列
+    dot.style.setProperty('--dx', `${rand(-FIREFLY.driftX, FIREFLY.driftX).toFixed(1)}px`);
+    dot.style.setProperty('--dy', `${(-rand(0, FIREFLY.driftY)).toFixed(1)}px`);
+    const period = base * rand(1 - FIREFLY.periodJitter, 1 + FIREFLY.periodJitter);
+    dot.style.animationDuration = `${period.toFixed(2)}s`;
+    dot.style.animationDelay = `${(-rand(0, period * 2)).toFixed(2)}s`; // 各自錯開
+    box.append(dot);
+  }
+}
+
+// 夜晚第一次看到地圖時淡入，約 4 秒後淡出；每次開啟網頁只出現一次
+function showNightTip() {
+  if (nightTipShown || !isNight() || $('s4').hidden) return;
+  nightTipShown = true;
+  const el = $('night-tip');
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => el.classList.remove('show'), NIGHT_TIP_MS);
+}
+
+function refreshAllTrees() {
+  clearIconCache();
+  trees.forEach((tree) => {
+    const marker = markerById.get(tree.id);
+    if (!marker) return;
+    const { look, circle } = lookForTree(tree);
+    marker.setLook(look, circle);
+  });
+}
+
+function onThemeChange() {
+  baseLayer?.setUrl(BASEMAP.url[isNight() ? 'night' : 'day']);
+  refreshAllTrees();
+  showNightTip();
 }
 
 /* ===== 地標（另開一層，先用文字標籤，之後換成手繪圖） ===== */

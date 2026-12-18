@@ -20,13 +20,42 @@ const DOT_COLORS = { normal: '#B4DEB1', low: '#F0D9A3', high: '#9fb1c1' };
 const HEART_DOT_WIDTH = 10;
 const HEART_CROP = { x: 240, y: 24, w: 176, h: 158 }; // 愛心在 512×512 原圖中的範圍（px）
 
+// 夜晚：一般、低級、高級三種樹圖改成這些顏色（保留原圖明暗與線條）；數值是 style.css :root 的 CSS 變數，?layout 可調
+const NIGHT_VARS = { normal: "--night-tree-normal", low: "--night-tree-low", high: "--night-tree-high" };
+const NIGHT_OPACITY_VAR = "--night-tree-opacity";
+const NIGHT_BRIGHT_PERCENTILE = 0.95; // 原圖亮度第 95 百分位＝換成目標色本身，更亮的地方不再變亮
+const NIGHT_TINTED = ["normal", "low", "high"]; // 推薦樹、鬍子、愛心維持原色
+
+const isNight = () => document.documentElement.dataset.theme === "night";
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// 夜晚顏色與不透明度：讀一次 CSS 變數後快取（clearIconCache 時重讀）
+let nightCfg = null;
+function nightColor(key) {
+  if (!nightCfg) readNightCfg();
+  return nightCfg[key];
+}
+function readNightCfg() {
+  const v = parseFloat(cssVar(NIGHT_OPACITY_VAR));
+  nightCfg = { opacity: Number.isNaN(v) ? TREE_OPACITY : v };
+  Object.entries(NIGHT_VARS).forEach(([k, name]) => { nightCfg[k] = cssVar(name); });
+}
+
+// 目前主題下的不透明度（樹圖和圓點相同）
+function treeOpacity() {
+  if (!isNight()) return TREE_OPACITY;
+  if (!nightCfg) readNightCfg();
+  return nightCfg.opacity;
+}
+
 // 某分類的圓點樣式（圖片沒載到時也用這個）
 export function dotStyle(category) {
+  const key = DOT_COLORS[category] ? category : "normal";
   return {
     radius: DOT_DIAMETER / 2,
     stroke: false,
-    fillColor: DOT_COLORS[category] ?? DOT_COLORS.normal,
-    fillOpacity: TREE_OPACITY,
+    fillColor: isNight() ? (nightColor(key) || DOT_COLORS[key]) : DOT_COLORS[key],
+    fillOpacity: treeOpacity(),
   };
 }
 
@@ -52,6 +81,70 @@ const HIT_BOX = { left: 0.2, right: 0.8, top: 0.02, bottom: 1 };
 /* ===== 圖片載入與快取 ===== */
 const images = {};
 const sprites = new Map(); // 每種圖、每個尺寸只縮一次
+const nightImages = new Map(); // 夜晚換色後的原尺寸圖（key|顏色）
+
+// 主題或夜晚顏色改變後呼叫：清掉縮圖快取（下次畫時重新產生）
+export function clearIconCache() {
+  sprites.clear();
+  nightCfg = null;
+}
+
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+// 夜晚版：依原圖每一點的亮度換成目標色（亮處＝目標色、深色線條維持深色），透明度照原圖
+function nightImage(key) {
+  const color = nightColor(key);
+  const rgb = hexToRgb(color);
+  if (!rgb) return images[key];
+  const id = key + "|" + color;
+  if (nightImages.has(id)) return nightImages.get(id);
+  const src = images[key];
+  const canvas = document.createElement("canvas");
+  canvas.width = src.naturalWidth;
+  canvas.height = src.naturalHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(src, 0, 0);
+  try {
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const px = data.data;
+    // 先找出不透明部分的亮度分布，取第 95 百分位當「最亮」
+    const hist = new Uint32Array(256);
+    let count = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 16) continue;
+      hist[Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2])] += 1;
+      count += 1;
+    }
+    let bright = 255;
+    for (let l = 0, acc = 0; l < 256; l++) {
+      acc += hist[l];
+      if (acc >= count * NIGHT_BRIGHT_PERCENTILE) { bright = Math.max(1, l); break; }
+    }
+    for (let i = 0; i < px.length; i += 4) {
+      const k = Math.min(1, (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / bright);
+      px[i] = rgb[0] * k;
+      px[i + 1] = rgb[1] * k;
+      px[i + 2] = rgb[2] * k;
+    }
+    ctx.putImageData(data, 0, 0);
+  } catch (err) {
+    // 用 file:// 直接開啟時讀不到像素：改用原圖
+    console.warn("夜晚樹圖示換色失敗，改用原圖：", err.message);
+    return src;
+  }
+  nightImages.set(id, canvas);
+  return canvas;
+}
+
+// 目前主題要畫的圖
+function sourceImage(key) {
+  return isNight() && NIGHT_TINTED.includes(key) ? nightImage(key) : images[key];
+}
 
 // 載入全部圖示；載入失敗的那一種會改用圓點
 export function loadTreeIcons() {
@@ -70,14 +163,15 @@ export function iconSize(zoom, column) {
 
 function sprite(key, size) {
   const ratio = window.devicePixelRatio || 1;
-  const id = `${key}|${size}|${ratio}`;
+  const night = isNight() && NIGHT_TINTED.includes(key);
+  const id = `${key}|${size}|${ratio}|${night ? nightColor(key) : "day"}`;
   let canvas = sprites.get(id);
   if (!canvas) {
     canvas = document.createElement('canvas');
     canvas.width = canvas.height = Math.round(size * ratio);
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(images[key], 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(sourceImage(key), 0, 0, canvas.width, canvas.height);
     sprites.set(id, canvas);
   }
   return canvas;
@@ -147,7 +241,7 @@ export const TreeMarker = L.CircleMarker.extend({
       return;
     }
     const draw = (key) => {
-      ctx.globalAlpha = ICONS[key].opacity;
+      ctx.globalAlpha = ICONS[key].opacity === TREE_OPACITY ? treeOpacity() : ICONS[key].opacity;
       ctx.drawImage(sprite(key, r.size), r.x, r.y, r.size, r.size);
     };
     ctx.save();

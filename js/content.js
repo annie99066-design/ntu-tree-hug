@@ -210,6 +210,7 @@ export const MENU_TEXT = {
   ambientOn: '背景聲：開',
   ambientOff: '背景聲：關',
   about: '關於與資料來源',
+  theme: { auto: '外觀：自動', day: '外觀：白天', night: '外觀：夜晚' },
   diaryTitle: '抱樹日記',
   diaryNote: '將日記存在本瀏覽器，無痕模式則不會保留。',
   treeNotFound: '這棵樹被妖精搬走了',
@@ -227,3 +228,9 @@ export const HUG_TAGS = [
   '聽得到鳥叫', '看得到天空', '有點螞蟻', '想再來',
 ];
 export const tagLabel = (tag) => `#${tag}`;
+
+// 夜晚進入地圖時的安全提醒（統一美編 A）
+export const NIGHT_TEXT = {
+  tip: '天黑了，注意腳下，挑有路燈的樹抱抱吧。',
+  tipEn: 'Mind your step in the dark.',
+};

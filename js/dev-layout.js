@@ -116,10 +116,17 @@ const PANEL_CSS = `
 /**
  * @param {HTMLElement} screen S6；數值寫在這個元素的 style 上
  */
-export function initLayoutPanel(screen) {
+// 視窗樣式只放一次（S6 與夜晚兩個視窗共用）
+function injectPanelCss() {
+  if (document.getElementById('dev-layout-css')) return;
   const style = document.createElement('style');
+  style.id = 'dev-layout-css';
   style.textContent = PANEL_CSS;
   document.head.append(style);
+}
+
+export function initLayoutPanel(screen) {
+  injectPanelCss();
 
   // 上下色塊的高度把手
   const addHandle = (id, parentSel) => {
@@ -328,4 +335,120 @@ export function initLayoutPanel(screen) {
     header.addEventListener('pointermove', move);
     header.addEventListener('pointerup', up);
   });
+}
+
+/* ===== 夜晚與紙紋調整視窗（地圖畫面 S4 顯示） =====
+ * 改的是 <html> 上的 CSS 變數（style.css 的 :root）；調好後按「複製」貼回 :root
+ * 夜晚樹顏色改了會通知 map.js 重畫樹（nightsettingschange 事件）
+ */
+const NIGHT_CONTROLS = [
+  { group: '夜晚樹圖示' },
+  color('--night-tree-normal', '一般'),
+  color('--night-tree-low', '低級避雷'),
+  color('--night-tree-high', '高級避雷、不推薦'),
+  { name: '--night-tree-opacity', label: '樹圖層不透明度', min: 0.2, max: 1, step: 0.01, unit: '', trees: true },
+  { group: '夜晚底圖' },
+  { name: '--night-tint-opacity', label: '疊色不透明度', min: 0, max: 1, step: 0.01, unit: '' },
+  { name: '--night-vignette-alpha', label: '暗角強度', min: 0, max: 1, step: 0.01, unit: '' },
+  { group: '紙紋' },
+  { name: '--paper-opacity-day', label: '白天不透明度', min: 0, max: 1, step: 0.01, unit: '' },
+  { name: '--paper-opacity-night', label: '夜晚不透明度', min: 0, max: 1, step: 0.01, unit: '' },
+];
+
+export function initNightPanel() {
+  injectPanelCss();
+  const root = document.documentElement;
+  const items = NIGHT_CONTROLS.filter((c) => c.name);
+  const panel = document.createElement('div');
+  panel.className = 'dev-layout';
+  panel.style.top = 'auto';
+  panel.style.bottom = '150px';
+  panel.innerHTML = `
+    <header><b>夜晚與紙紋（S4）</b><button type="button" data-act="fold">收合</button></header>
+    <div class="body">
+      <div class="row-btns">
+        <button type="button" data-act="theme">切換白天／夜晚</button>
+      </div>
+      <div class="sliders"></div>
+      <div class="row-btns">
+        <button type="button" data-act="copy">複製</button>
+        <button type="button" data-act="reset">重設</button>
+      </div>
+      <textarea readonly></textarea>
+    </div>`;
+  document.body.append(panel);
+  const body = panel.querySelector('.body');
+  const sliders = panel.querySelector('.sliders');
+  const output = panel.querySelector('textarea');
+
+  const computed = getComputedStyle(root);
+  const defaults = {};
+  items.forEach((c) => {
+    const raw = computed.getPropertyValue(c.name).trim();
+    defaults[c.name] = c.type === 'color' ? raw : parseFloat(raw);
+  });
+  const values = {};
+  const inputs = {};
+  const labels = {};
+  let redrawTimer = null;
+
+  // 樹的顏色與不透明度改了：稍等一下再重畫（拖滑桿時不要每一格都重畫）
+  const notifyTrees = () => {
+    clearTimeout(redrawTimer);
+    redrawTimer = setTimeout(() => window.dispatchEvent(new Event('nightsettingschange')), 120);
+  };
+
+  function setValue(c, v) {
+    if (c.type !== 'color') v = Number(Math.min(c.max, Math.max(c.min, v)).toFixed(3));
+    values[c.name] = v;
+    root.style.setProperty(c.name, v + c.unit);
+    inputs[c.name].value = v;
+    labels[c.name].textContent = v + c.unit;
+    if (c.type === 'color' || c.trees) notifyTrees();
+    output.value = `:root {\n${items.map((it) => `  ${it.name}: ${values[it.name]}${it.unit};`).join('\n')}\n}`;
+  }
+
+  NIGHT_CONTROLS.forEach((c) => {
+    if (c.group) {
+      const h = document.createElement('h4');
+      h.textContent = c.group;
+      sliders.append(h);
+      return;
+    }
+    const label = document.createElement('label');
+    const value = document.createElement('span');
+    const input = document.createElement('input');
+    if (c.type === 'color') input.type = 'color';
+    else Object.assign(input, { type: 'range', min: c.min, max: c.max, step: c.step });
+    label.append(c.label, value, input);
+    sliders.append(label);
+    inputs[c.name] = input;
+    labels[c.name] = value;
+    input.addEventListener('input', () => setValue(c, c.type === 'color' ? input.value : Number(input.value)));
+  });
+  items.forEach((c) => setValue(c, defaults[c.name]));
+
+  panel.addEventListener('click', (e) => {
+    const act = e.target.dataset?.act;
+    if (act === 'fold') {
+      body.hidden = !body.hidden;
+      e.target.textContent = body.hidden ? '展開' : '收合';
+    } else if (act === 'theme') {
+      // 只在這次測試切換，不存設定、不淡入淡出
+      root.dataset.theme = root.dataset.theme === 'night' ? 'day' : 'night';
+      window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: root.dataset.theme } }));
+    } else if (act === 'reset') {
+      items.forEach((c) => setValue(c, defaults[c.name]));
+    } else if (act === 'copy') {
+      output.select();
+      navigator.clipboard?.writeText(output.value).catch(() => {});
+      console.log(output.value);
+    }
+  });
+
+  // 只在地圖畫面顯示
+  const s4 = document.getElementById('s4');
+  const sync = () => { panel.hidden = s4.hidden; };
+  new MutationObserver(sync).observe(s4, { attributes: true, attributeFilter: ['hidden'] });
+  sync();
 }

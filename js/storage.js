@@ -8,7 +8,18 @@ const KEYS = {
   diary: 'hug_diary',           // 抱樹日記
   pending: 'hug_pending',        // 尚未送到 Supabase 的擁抱紀錄
   seenGuide: 'hug_seen_guide',   // 是否看過 S2 說明：'1'＝看過（第一次流程走到 S4 時才寫入）
+  theme: 'hug_theme',            // 外觀：'auto'（預設，依手機時間）／'day'／'night'
 };
+
+// 外觀設定（theme.js 使用）
+export function getThemeMode() {
+  const v = localStorage.getItem(KEYS.theme);
+  return v === 'day' || v === 'night' ? v : 'auto';
+}
+
+export function setThemeMode(mode) {
+  localStorage.setItem(KEYS.theme, mode);
+}
 
 // 是否看過 S2 說明（F1 結束後決定進 S2 或 S4）
 export function getSeenGuide() {

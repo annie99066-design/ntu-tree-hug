@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>底圖比較（開發用）</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  #bar { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 1000; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+         font: 14px sans-serif; background: rgba(255,255,255,.9); padding: 6px 8px; border-radius: 8px; }
+  #bar button { font: inherit; padding: 4px 10px; }
+  #bar.hide { display: none; }
+  #ref { position: fixed; left: 0; top: 0; width: 100vw; height: auto; z-index: 900; opacity: .5; pointer-events: none; display: none; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="voyager">白天 Voyager</button>
+  <button id="dark">深色 Dark Matter</button>
+  <button id="ref-btn">疊效果圖</button>
+  <button id="lock">鎖定位置</button>
+  <button id="hide">隱藏這列（截圖用）</button>
+  <span id="info"></span>
+</div>
+<div id="map"></div>
+<img id="ref" src="../private/地圖頁效果圖-醉月湖.png" alt="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+  // 開發用：比較 CARTO 白天與深色底圖，截圖給風格預覽用；不影響正式網站
+  import { CARTO_API_KEY } from '../js/config.js';
+  const key = CARTO_API_KEY ? `?key=${CARTO_API_KEY}` : '';
+  const url = (style) => `https://{s}.basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}{r}.png${key}`;
+  const opt = { subdomains: 'abcd', maxZoom: 19, maxNativeZoom: 18 };
+  const layers = { voyager: L.tileLayer(url('voyager_nolabels'), opt), dark: L.tileLayer(url('dark_nolabels'), opt) };
+  const q = new URLSearchParams(location.search);
+  const map = L.map('map', { zoomControl: false, attributionControl: false, zoomSnap: 0.25 })
+    .setView([Number(q.get('lat') || 25.0204), Number(q.get('lng') || 121.5373)], Number(q.get('z') || 18));
+  let current = layers.voyager.addTo(map);
+  const use = (name) => { map.removeLayer(current); current = layers[name].addTo(map); };
+  document.getElementById('voyager').onclick = () => use('voyager');
+  document.getElementById('dark').onclick = () => use('dark');
+  document.getElementById('hide').onclick = () => document.getElementById('bar').classList.add('hide');
+  window.addEventListener('keydown', (e) => { if (e.key === 'h') document.getElementById('bar').classList.toggle('hide'); });
+  const info = () => {
+    const c = map.getCenter();
+    document.getElementById('info').textContent = `lat ${c.lat.toFixed(5)} lng ${c.lng.toFixed(5)} z ${map.getZoom()}`;
+  };
+  const ref = document.getElementById('ref');
+  document.getElementById('ref-btn').onclick = (e) => {
+    const on = ref.style.display !== 'block';
+    ref.style.display = on ? 'block' : 'none';
+    e.target.textContent = on ? '關掉效果圖' : '疊效果圖';
+  };
+  let locked = false;
+  document.getElementById('lock').onclick = (e) => {
+    locked = !locked;
+    const h = locked ? 'disable' : 'enable';
+    map.dragging[h](); map.scrollWheelZoom[h](); map.touchZoom[h](); map.doubleClickZoom[h](); map.boxZoom[h](); map.keyboard[h]();
+    e.target.textContent = locked ? '解除鎖定' : '鎖定位置';
+  };
+  map.on('moveend zoomend', info); info();
+</script>
+</body>
+</html>

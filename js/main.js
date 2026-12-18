@@ -1,4 +1,5 @@
 // 畫面切換
+import { initTheme } from './theme.js'; // 最先載入：先套用白天／夜晚
 import { initMap } from './map.js';
 import { loadImages, showLoading, hideLoading } from './loading.js';
 import { preloadHugImages } from './hug.js';
@@ -8,6 +9,15 @@ import { getSeenGuide, setSeenGuide } from './storage.js';
 import { startGuideFlow } from './guide.js';
 import { initPaperButtons } from './paper.js';
 import './menu.js';
+
+initTheme();
+
+// 開發用：?layout 時加開「夜晚與紙紋」調整視窗（地圖畫面用）
+if (new URLSearchParams(location.search).has('layout')) {
+  import('./dev-layout.js')
+    .then((mod) => mod.initNightPanel())
+    .catch((err) => console.error('夜晚調整視窗載入失敗', err));
+}
 
 // 所有按鈕套用手繪感紙片框（之後新增的按鈕也會自動套用）
 initPaperButtons();

@@ -25,6 +25,7 @@
   <section id="s1" class="screen intro-screen" hidden>
     <div class="intro-stage">
       <img id="intro-room" alt="">
+      <div class="intro-night-tint night-only"></div>
       <div id="intro-sit" class="intro-layer"></div>
       <div id="intro-leaf" class="intro-layer"></div>
     </div>
@@ -90,6 +91,14 @@
   <!-- S4 地圖 -->
   <section id="s4" class="screen" hidden>
     <div id="map"></div>
+
+    <!-- 夜晚：暗角、螢火蟲（map.js 產生光點）、安全提醒 -->
+    <div class="map-vignette night-only"></div>
+    <div id="fireflies" class="fireflies night-only"></div>
+    <div id="night-tip" class="night-tip night-only" aria-live="polite">
+      <p id="night-tip-text"></p>
+      <p id="night-tip-en" class="night-tip-en"></p>
+    </div>
 
     <!-- 選單按鈕（右上角） -->
     <button type="button" id="btn-menu" class="menu-btn"></button>
@@ -233,6 +242,7 @@
       <button type="button" id="menu-diary"></button>
       <button type="button" id="menu-sound"></button>
       <button type="button" id="menu-ambient"></button>
+      <button type="button" id="menu-theme"></button>
       <button type="button" id="menu-about"></button>
       <button type="button" id="menu-close" class="btn-ghost"></button>
     </div>
@@ -258,6 +268,10 @@
 
   <!-- 日記某一筆的圖卡預覽（F11）；蓋在日記上面 -->
   <section id="share" class="screen menu-screen menu-page" hidden></section>
+
+  <!-- 切換主題時的淡入淡出（theme.js）；紙紋疊在全站最上層，不擋點擊 -->
+  <div id="theme-veil" class="theme-veil"></div>
+  <div class="paper-texture"></div>
 
 </div>
 <script type="module" src="js/main.js"></script>

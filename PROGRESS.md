@@ -23,6 +23,20 @@
   - S2 頁數小圓點（看過的頁可點）；開場先停 sit-01 約 1 秒（intro.js START_HOLD_MS）；skip 改到 S2（見下一行）；關於頁每段前加空心小圓
   - skip 搬家：開場動畫每次完整播放、結尾一律第 1 句字幕 → S2；第一次 S2 → S3 → 今日事項（不能跳過），第二次以後 S2 → 今日事項（不經 S3，S2 右上角 skip）；回到房間共用 guide.js 的 returnToRoom()；「紀錄放哪？」移到左上角
 
+- 12/18：統一美編 A：白天／夜晚主題系統（待手機測試）
+  - 新增 js/theme.js：18:00–06:00 為夜晚（NIGHT_START_HOUR／NIGHT_END_HOUR）；設定 hug_theme＝auto／day／night（storage.js getThemeMode）；每分鐘與切回網頁時檢查；切換時 #theme-veil 淡入 0.4 秒 → 換色、換圖磚 → 淡出；發出 themechange 事件
+  - 開發用：?theme=night／?theme=day 強制（不儲存）
+  - 選單新增「外觀：自動／白天／夜晚」（點一下輪換，content.js MENU_TEXT.theme）
+  - 配色：style.css 最上面 :root（白天）與 [data-theme="night"]（夜晚）；各畫面 --menu-*、--end-*、--breath-*、--note-* 改接共用變數；按鈕紙片框邊線改用 --paper-line-color（預設 --btn-border）；主要按鈕（擁抱、送出、分享、好呀、時間到確定）用 --btn-primary-*
+  - S6：只做夜晚版（[data-theme="night"] .hug-screen）；白天上下色塊留給統一美編 B。注意：?layout 的 S6 視窗會把載入當下的數值寫在元素上，開著它時切換主題 S6 不會跟著換
+  - 夜晚地圖（map.js）：圖磚 voyager_nolabels ↔ dark_nolabels（setUrl）；疊色是自訂 pane nightTint（z 250，夾在底圖與樹之間，pane 本身做 color 混合）；暗角 .map-vignette、螢火蟲 #fireflies（數量、漂移在 map.js 的 FIREFLY）；推薦樹微光＝推薦樹上疊一張同圖的 DOM marker，CSS drop-shadow 來回
+  - 夜晚樹圖示（tree-icons.js）：一般／低級／高級在 canvas 依原圖亮度換成 --night-tree-*（亮度第 95 百分位＝目標色，線條維持深色）；推薦樹、鬍子、愛心維持原色；用 file:// 開啟會讀不到像素而退回原圖（用 Live Server）
+  - 夜間安全提醒：夜晚第一次看到地圖淡入、4 秒後淡出（map.js NIGHT_TIP_MS），每次開網頁一次
+  - 開場房間、載入畫面房間、S5／S6 的樹：夜晚套 --night-img-filter；開場房間上疊 .intro-night-tint（藍紫 color 混合，不蓋小人）；筆記本夜晚深色紙 #26204f
+  - 紙紋：.paper-texture 疊在 #app 最上層（multiply，--paper-opacity-day／-night）
+  - ?layout：地圖畫面多一個「夜晚與紙紋（S4）」視窗：夜晚樹三色、樹不透明度、疊色不透明度、暗角強度、紙紋白天／夜晚不透明度；「切換白天／夜晚」只在本次測試；按「複製」把 :root 數值貼回 style.css
+  - 分享圖卡 PNG 維持白天配色（使用者同意）
+
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
 - 已完成：

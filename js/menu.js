@@ -6,6 +6,7 @@ import { openGuideFromMenu, openArmSpanFromMenu } from './guide.js';
 import { createSharePanel } from './card.js';
 import { getDiary, getSoundOn, setSoundOn, getAmbientOn, setAmbientOn } from './storage.js';
 import { hasTree, focusTree } from './map.js';
+import { getThemeModeSetting, cycleThemeMode } from './theme.js';
 
 const $ = (id) => document.getElementById(id);
 // guide、armspan 蓋在選單上面，返回後露出選單
@@ -72,6 +73,7 @@ function openShare(entry) {
 function updateSoundLabel() {
   $('menu-sound').textContent = getSoundOn() ? MENU_TEXT.soundOn : MENU_TEXT.soundOff;
   $('menu-ambient').textContent = getAmbientOn() ? MENU_TEXT.ambientOn : MENU_TEXT.ambientOff;
+  $('menu-theme').textContent = MENU_TEXT.theme[getThemeModeSetting()];
 }
 
 // 'YYYY-MM-DD' → 'M/D'；不是今年才加年份
@@ -197,6 +199,11 @@ $('menu-sound').addEventListener('click', () => {
 });
 $('menu-ambient').addEventListener('click', () => {
   setAmbientOn(!getAmbientOn());
+  updateSoundLabel();
+});
+// 外觀：自動 → 白天 → 夜晚（設定存 localStorage，畫面立即更新）
+$('menu-theme').addEventListener('click', () => {
+  cycleThemeMode();
   updateSoundLabel();
 });
 [ 'menu-close', 'diary-back', 'about-back' ].forEach((id) => {
