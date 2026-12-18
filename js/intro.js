@@ -1,4 +1,6 @@
-// F1 開場動畫（S1）：房間、小人坐姿循環、葉子飄落後停留循環，最後淡入待辦清單
+// F1 開場動畫（S1）：房間、小人坐姿循環、葉子飄落後停留循環，最後淡入文字
+// 第二次以後：淡入待辦清單「今日事項」，點一下進 S4
+// 第一次：淡入第 1 句字幕，點一下進 S2；S3 之後用 showIntroTodo() 回到停留循環、淡入今日事項
 import { INTRO_TEXT } from './content.js';
 import { unlockAudio } from './breath.js';
 
@@ -35,11 +37,56 @@ function decodeAll(imgs) {
   return Promise.all(imgs.map((img) => (img.decode ? img.decode().catch(() => {}) : null)));
 }
 
-export function startIntro(onDone) {
+// 播放狀態（S3 之後回到 S1 時接著播）
+let rafId = 0;
+let frameFn = null;
+
+function pause() {
+  cancelAnimationFrame(rafId);
+  rafId = 0;
+}
+
+function resume() {
+  if (!rafId && frameFn) rafId = requestAnimationFrame(frameFn);
+}
+
+// 淡入一個文字區塊，淡入完成後才接受點擊；點一下呼叫 onTap（只觸發一次）
+function fadeInText(box, onTap) {
+  box.style.transition = `opacity ${TEXT_FADE_MS}ms ease`;
+  box.classList.add('show');
+  let canTap = false;
+  setTimeout(() => { canTap = true; }, TEXT_FADE_MS);
+  function handler() {
+    if (!canTap) return;
+    $('s1').removeEventListener('click', handler);
+    onTap();
+  }
+  $('s1').addEventListener('click', handler);
+}
+
+// 待辦清單：點一下就停住動畫、進下一個畫面；這一下同時解鎖音訊
+function showTodo(onDone) {
+  fadeInText($('intro-text'), () => {
+    pause();
+    unlockAudio();
+    onDone();
+  });
+}
+
+// 第一次流程最後（S3 之後）：回到 S1 的停留循環，淡入今日事項
+export function showIntroTodo(onDone) {
+  const caption = $('intro-caption');
+  caption.style.transition = 'none'; // 字幕直接消失，不跟今日事項疊在一起淡出
+  caption.classList.remove('show');
+  resume();
+  showTodo(onDone);
+}
+
+// options.firstTime：true 時出第 1 句字幕，點一下呼叫 options.onCaption（動畫先停住，S1 不關閉）
+export function startIntro(onDone, options = {}) {
   const room = $('intro-room');
   const sitLayer = $('intro-sit');
   const leafLayer = $('intro-leaf');
-  const textBox = $('intro-text');
 
   room.src = ROOM;
   const sitImgs = makeLayer(sitLayer, SIT_FRAMES);
@@ -49,14 +96,14 @@ export function startIntro(onDone) {
   $('intro-todo').textContent = INTRO_TEXT.todo;
   $('intro-todo-en').textContent = INTRO_TEXT.todoEn;
   $('intro-hint').textContent = INTRO_TEXT.hint;
-  textBox.style.transition = `opacity ${TEXT_FADE_MS}ms ease`;
+  $('intro-caption-zh').textContent = INTRO_TEXT.caption;
+  $('intro-caption-en').textContent = INTRO_TEXT.captionEn;
+  $('intro-caption-hint').textContent = INTRO_TEXT.hint;
 
   const leafFallMs = (LEAF_FRAMES.length / LEAF_FPS) * 1000;
   const textAt = leafFallMs + HOLD_MS;
   let startTime = null;
-  let rafId = 0;
   let textShown = false;
-  let canTap = false;
   let shownSit = null;
   let shownLeaf = null;
 
@@ -82,25 +129,22 @@ export function startIntro(onDone) {
     }
     shownLeaf = show(shownLeaf, leafImgs[leafIndex]);
 
+    // 文字出現前點畫面不反應
     if (!textShown && t >= textAt) {
       textShown = true;
-      textBox.classList.add('show');
-      setTimeout(() => { canTap = true; }, TEXT_FADE_MS);
+      if (options.firstTime) {
+        fadeInText($('intro-caption'), () => {
+          pause();
+          unlockAudio(); // 這一下解鎖音訊（之後提醒聲才放得出來）
+          options.onCaption?.();
+        });
+      } else {
+        showTodo(onDone);
+      }
     }
     rafId = requestAnimationFrame(frame);
   }
+  frameFn = frame;
 
-  // 文字出現前點畫面不反應；這一下同時解鎖音訊（之後提醒聲才放得出來）
-  function onTap() {
-    if (!canTap) return;
-    $('s1').removeEventListener('click', onTap);
-    cancelAnimationFrame(rafId);
-    unlockAudio();
-    onDone();
-  }
-  $('s1').addEventListener('click', onTap);
-
-  decodeAll([room, ...sitImgs, ...leafImgs]).then(() => {
-    rafId = requestAnimationFrame(frame);
-  });
+  decodeAll([room, ...sitImgs, ...leafImgs]).then(resume);
 }

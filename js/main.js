@@ -3,9 +3,14 @@ import { initMap } from './map.js';
 import { loadImages, showLoading, hideLoading } from './loading.js';
 import { preloadHugImages } from './hug.js';
 import { flushPending } from './api.js';
-import { startIntro } from './intro.js';
-import { getSeenGuide } from './storage.js';
+import { startIntro, showIntroTodo } from './intro.js';
+import { getSeenGuide, setSeenGuide } from './storage.js';
+import { startGuideFlow, fadeInScreen } from './guide.js';
+import { initPaperButtons } from './paper.js';
 import './menu.js';
+
+// 所有按鈕套用手繪感紙片框（之後新增的按鈕也會自動套用）
+initPaperButtons();
 
 // 網址加上 ?dev 可跳過開場動畫（只供開發測試）
 const isDev = new URLSearchParams(location.search).has('dev');
@@ -34,14 +39,16 @@ function enterMap() {
   flushPending();
 }
 
-// S1 點畫面後：第一次進 S2 說明，之後直接進 S4
-function afterIntro() {
-  if (!getSeenGuide()) {
-    // TODO F2／F3：S2 說明、S3 臂展設定完成後改成進 S2（看過說明由 F2 記下）
-    enterMap();
-    return;
-  }
-  enterMap();
+// 第一次（F2）：S1 字幕 → S2 第 2–4 頁 → S3 臂展 → 淡回 S1 停留循環、今日事項 → S4
+// 走到 S4 才記「看過說明」；中途關掉網頁，下次重新走完整流程
+function startFirstFlow() {
+  startGuideFlow(async () => {
+    await fadeInScreen('s1');
+    showIntroTodo(() => {
+      setSeenGuide();
+      enterMap();
+    });
+  });
 }
 
 if (isDev) {
@@ -53,6 +60,8 @@ if (isDev) {
   loadImages(INTRO_IMAGES).then(() => {
     hideLoading();
     showScreen('s1');
-    startIntro(afterIntro);
+    // 第二次以後：動畫 → 今日事項 → S4
+    const firstTime = !getSeenGuide();
+    startIntro(enterMap, { firstTime, onCaption: startFirstFlow });
   });
 }

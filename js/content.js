@@ -10,6 +10,53 @@ export const INTRO_TEXT = {
   todo: '☐ 今日事項：一個抱抱',
   todoEn: "Today's to-do: one hug, be silly",
   hint: '點一下繼續 · tap to continue',
+  // 第一次：葉子停留後先出第 1 句字幕（F1），點一下進 S2
+  caption: '一片葉子輕輕落在你頭上——或許，祂在等待一個抱抱？',
+  captionEn: 'A leaf landed on you. Perhaps someone is waiting for a hug?',
+};
+
+// S2 第一次進入的說明（F2，待辦筆記本風格）；第 2–4 頁
+export const GUIDE_TEXT = {
+  tapHint: '點一下 · tap',
+  back: '返回',           // 從選單重看時，最後一頁的按鈕
+  recordsBtn: '紀錄放哪？',
+  page2: '期末有點瘋？跟人 free hug 要勇氣，跟樹 tree hug，只要走過去。',
+  page2En: 'Free hugs take courage. Tree hugs just take a walk.',
+  page3Title: 'a tree hug？',
+  // 姿勢圖還沒畫好時，顯示文字佔位（圖片放進 assets/guide/ 後自動顯示）
+  poses: [
+    { src: 'assets/guide/pose-arms.png', label: '張開雙臂' },
+    { src: 'assets/guide/pose-back.png', label: '背靠著坐' },
+    { src: 'assets/guide/pose-palm.png', label: '手掌貼著樹皮' },
+    { src: 'assets/guide/pose-look.png', label: '站在樹旁欣賞' },
+  ],
+  posePlaceholder: '（姿勢圖）',
+  page3Foot: '輕輕的，不搖、不爬就好。',
+  page4Quote: 'Lord, what fools these mortals be!',
+  page4Source: '——Puck《仲夏夜之夢》',
+  page4: '今天，就當個傻傻的凡人吧。',
+};
+
+// 紀錄放在哪（F2）：S2「紀錄放哪？」面板與「關於」頁共用
+export const RECORDS_TEXT = {
+  title: '紀錄放哪？',
+  close: '關閉',
+  lines: [
+    '足跡與抱樹日記只存在這支手機的這個瀏覽器；請用一般模式開啟，無痕模式關掉分頁就會消失。',
+    '換瀏覽器或裝置、清除瀏覽器資料都會看不到；從 LINE 裡打開的紀錄和 Safari／Chrome 不互通。',
+    'iPhone 建議「加入主畫面」，避免 Safari 太久沒開時自動清除資料。',
+    '抱過次數與 tag 是匿名送到後端，大家都看得到；短語只存在自己的手機。',
+  ],
+};
+
+// S3 臂展設定（F3）
+export const ARMSPAN_TEXT = {
+  title: '你的臂展有多長？',
+  titleEn: 'How wide is your hug?',
+  desc: '張開雙臂，兩手指尖的距離大約等於身高。不確定的話，就填身高。我們會幫你挑一棵抱得剛剛好的樹。',
+  value: (cm) => `${cm} cm`,
+  go: '出發去抱樹！', // 第一次
+  done: '完成',       // 從選單打開
 };
 
 // 底圖版權標示（換底圖時一起改）
@@ -131,6 +178,7 @@ export const END_TEXT = {
   noteLabel: '想留一句話給自己嗎？（只存在這台裝置）',
   notePlaceholder: '可以不填',
   submit: '送出',
+  firstDiary: '你的第一篇日記，存在這支手機的這個瀏覽器裡喔。', // 第一次送出日記時顯示一次（F2）
 };
 
 // 分享圖卡（F11）；網址寫死 GitHub Pages，避免分享出去的是 localhost
@@ -153,6 +201,8 @@ export const MENU_TEXT = {
   close: '關閉',
   back: '返回',
   diary: '抱樹日記',
+  guide: '重看說明',
+  armSpan: '修改臂展',
   soundOn: '提醒聲：開',
   soundOff: '提醒聲：關',
   ambientOn: '背景聲：開',

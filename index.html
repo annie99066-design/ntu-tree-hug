@@ -33,6 +33,55 @@
       <p id="intro-todo-en" class="intro-todo-en"></p>
       <p id="intro-hint" class="intro-hint"></p>
     </div>
+    <!-- 第一次：第 1 句字幕（F1），點一下進 S2 -->
+    <div id="intro-caption" class="intro-text intro-caption">
+      <p id="intro-caption-zh" class="intro-caption-zh"></p>
+      <p id="intro-caption-en" class="intro-todo-en"></p>
+      <p id="intro-caption-hint" class="intro-hint"></p>
+    </div>
+  </section>
+
+  <!-- S2 第一次進入的說明（F2，筆記本風格）；第 2–4 頁由 guide.js 填入 -->
+  <section id="s2" class="screen notebook guide-screen" hidden>
+    <button type="button" id="guide-records-btn" class="guide-records-btn"></button>
+    <div class="guide-page" data-page="2">
+      <p id="guide-p2" class="guide-big"></p>
+      <p id="guide-p2-en" class="guide-en"></p>
+    </div>
+    <div class="guide-page" data-page="3">
+      <h2 id="guide-p3-title" class="guide-en guide-title-en"></h2>
+      <div id="guide-poses" class="guide-poses"></div>
+      <p id="guide-p3-foot" class="guide-foot"></p>
+    </div>
+    <div class="guide-page" data-page="4">
+      <p id="guide-p4-quote" class="guide-en guide-quote"></p>
+      <p id="guide-p4-source" class="guide-source"></p>
+      <p id="guide-p4" class="guide-big"></p>
+    </div>
+    <p id="guide-tap" class="guide-tap"></p>
+    <button type="button" id="guide-back" class="guide-back" hidden></button>
+  </section>
+
+  <!-- 「紀錄放哪？」面板（蓋在 S2 上面；關閉或返回手勢回原頁） -->
+  <section id="records" class="screen records-screen" hidden>
+    <div class="records-panel notebook">
+      <h2 id="records-title"></h2>
+      <div id="records-lines" class="records-lines"></div>
+      <button type="button" id="records-close"></button>
+    </div>
+  </section>
+
+  <!-- S3 臂展設定（F3，筆記本風格） -->
+  <section id="s3" class="screen notebook armspan-screen" hidden>
+    <h2 id="armspan-title" class="armspan-title"></h2>
+    <p id="armspan-title-en" class="guide-en"></p>
+    <p id="armspan-desc" class="armspan-desc"></p>
+    <div class="armspan-figure">
+      <img id="armspan-me" src="assets/character/me-01.png" alt="">
+    </div>
+    <p id="armspan-value" class="armspan-value"></p>
+    <input type="range" id="armspan-range" class="armspan-range" step="1">
+    <button type="button" id="armspan-ok" class="armspan-ok"></button>
   </section>
 
   <!-- S4 地圖 -->
@@ -176,6 +225,8 @@
   <section id="menu" class="screen menu-screen" hidden>
     <div class="menu-panel">
       <h2 id="menu-title"></h2>
+      <button type="button" id="menu-guide"></button>
+      <button type="button" id="menu-armspan"></button>
       <button type="button" id="menu-diary"></button>
       <button type="button" id="menu-sound"></button>
       <button type="button" id="menu-ambient"></button>

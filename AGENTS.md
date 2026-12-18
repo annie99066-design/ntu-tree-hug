@@ -15,12 +15,12 @@
 ## 資料夾
 - index.html
 - css/style.css
-- js/main.js（畫面切換）、map.js、recommend.js、hug.js、breath.js、end.js（S8 結束）、storage.js、api.js
+- js/main.js（畫面切換）、map.js、recommend.js、hug.js、breath.js、end.js（S8 結束）、storage.js、api.js、guide.js（S2 說明、S3 臂展）、paper.js（按鈕手繪感紙片框，自動套到所有 button）
 - js/content.js：所有文案、提示語、tag 集中在這裡
 - data/trees.json：網頁唯一讀取的資料
 - data/raw/：原始資料，不提交、網頁不讀取
 - scripts/：資料處理與資料檢查的小程式
-- assets/character、assets/trees、assets/intro：手繪素材
+- assets/character、assets/trees、assets/intro、assets/guide（S2 姿勢圖 pose-*.png）：手繪素材
 
 ## 遇到不確定時
 - 動手前，先列出這次要用的資料來源、檔案與步驟，讓使用者確認

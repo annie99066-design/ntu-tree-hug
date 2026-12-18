@@ -1,7 +1,7 @@
 // S8 結束（F9）：選 tag、寫短語、送出後回到 S4
 import { END_TEXT, HUG_TAGS, SHARE_TEXT, tagLabel } from './content.js';
 import { createSharePanel } from './card.js';
-import { addFootprint, addDiary, addPending, setPendingTags } from './storage.js';
+import { addFootprint, addDiary, getDiary, addPending, setPendingTags } from './storage.js';
 import { flushPending } from './api.js';
 import { markFootprint } from './map.js';
 
@@ -19,7 +19,12 @@ const sharePanel = createSharePanel({
   closeLabel: SHARE_TEXT.backToMap,
   onClose: () => finishEnd(endDepth),
 });
-$('end-preview').append(sharePanel.el);
+// 第一次送出日記時的小提示（F2），放在圖卡預覽上方
+const firstDiaryMsg = document.createElement('p');
+firstDiaryMsg.className = 'diary-msg end-first-diary';
+firstDiaryMsg.textContent = END_TEXT.firstDiary;
+firstDiaryMsg.hidden = true;
+$('end-preview').append(firstDiaryMsg, sharePanel.el);
 
 // 本地日期 YYYY-MM-DD
 function today() {
@@ -83,6 +88,8 @@ function saveEnd() {
     note: $('end-note').value.trim().slice(0, NOTE_MAX),
     tags,
   };
+  // 日記原本是空的＝第一篇，預覽時顯示一次提示
+  firstDiaryMsg.hidden = getDiary().length > 0;
   addDiary(entry);
   // 不等網路；失敗的留在佇列，下次開啟網頁再補送
   flushPending();

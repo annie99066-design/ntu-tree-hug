@@ -1,12 +1,15 @@
 // 選單、S9 抱樹日記、關於（F10）
 // 瀏覽紀錄：選單 {screen:'menu'}、日記 {screen:'diary'}、關於 {screen:'about'}；返回手勢逐層關閉
-import { MENU_TEXT, SHARE_TEXT, tagLabel } from './content.js';
+// 重看說明 {screen:'guide'}、修改臂展 {screen:'armspan'}：畫面由 guide.js 開關
+import { MENU_TEXT, SHARE_TEXT, RECORDS_TEXT, tagLabel } from './content.js';
+import { openGuideFromMenu, openArmSpanFromMenu } from './guide.js';
 import { createSharePanel } from './card.js';
 import { getDiary, getSoundOn, setSoundOn, getAmbientOn, setAmbientOn } from './storage.js';
 import { hasTree, focusTree } from './map.js';
 
 const $ = (id) => document.getElementById(id);
-const MENU_SCREENS = ['menu', 'diary', 'about', 'share'];
+// guide、armspan 蓋在選單上面，返回後露出選單
+const MENU_SCREENS = ['menu', 'diary', 'about', 'share', 'guide', 'armspan'];
 
 // 日記某一筆的圖卡預覽（F11）；「關閉」＝返回手勢，回到日記
 const sharePanel = createSharePanel({ closeLabel: SHARE_TEXT.close, onClose: () => history.back() });
@@ -155,6 +158,8 @@ function renderDiary() {
 // ===== 初始化文案與事件 =====
 $('btn-menu').textContent = MENU_TEXT.button;
 $('menu-title').textContent = MENU_TEXT.title;
+$('menu-guide').textContent = MENU_TEXT.guide;
+$('menu-armspan').textContent = MENU_TEXT.armSpan;
 $('menu-diary').textContent = MENU_TEXT.diary;
 $('menu-about').textContent = MENU_TEXT.about;
 $('menu-close').textContent = MENU_TEXT.close;
@@ -163,7 +168,12 @@ $('diary-title').textContent = MENU_TEXT.diaryTitle;
 $('diary-note').textContent = MENU_TEXT.diaryNote;
 $('about-back').textContent = MENU_TEXT.back;
 $('about-title').textContent = MENU_TEXT.aboutTitle;
-MENU_TEXT.aboutLines.forEach((line) => {
+// 關於：紀錄放哪（同 S2 面板）＋資料來源
+const recordsTitle = document.createElement('h3');
+recordsTitle.className = 'about-subtitle';
+recordsTitle.textContent = RECORDS_TEXT.title;
+$('about-lines').append(recordsTitle);
+[...RECORDS_TEXT.lines, ...MENU_TEXT.aboutLines].forEach((line) => {
   const p = document.createElement('p');
   p.textContent = line;
   $('about-lines').append(p);
@@ -171,6 +181,14 @@ MENU_TEXT.aboutLines.forEach((line) => {
 updateSoundLabel();
 
 $('btn-menu').addEventListener('click', () => openScreen('menu'));
+$('menu-guide').addEventListener('click', () => {
+  openScreen('guide');
+  openGuideFromMenu();
+});
+$('menu-armspan').addEventListener('click', () => {
+  openScreen('armspan');
+  openArmSpanFromMenu();
+});
 $('menu-diary').addEventListener('click', () => openScreen('diary'));
 $('menu-about').addEventListener('click', () => openScreen('about'));
 $('menu-sound').addEventListener('click', () => {
@@ -188,4 +206,4 @@ $('menu-ambient').addEventListener('click', () => {
 window.addEventListener('popstate', syncScreens);
 
 // 重新整理後瀏覽紀錄可能還留著選單狀態，清掉避免回到空白畫面
-if (MENU_SCREENS.includes(history.state?.screen)) history.replaceState(null, '');
+if ([...MENU_SCREENS, 'records'].includes(history.state?.screen)) history.replaceState(null, '');

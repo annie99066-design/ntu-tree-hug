@@ -12,6 +12,12 @@
 - 12/17：F8 調整聲音完成（背景聲＋時間到風鈴，待手機測試）
 - 12/18：F8 時間到改播自製鈴聲 assets/sound/chime.mp3（淡入淡出，待手機測試）
 - 12/18：F1 開場動畫完成（待手機測試）
+- 12/18：F2 說明（S2）、F3 臂展（S3）、選單「重看說明」「修改臂展」、按鈕紙片框完成（待手機測試）
+  - 第一次：S1 字幕 → S2 第 2–4 頁 → S3 → 淡回 S1 今日事項 → S4；走到 S4 才寫 hug_seen_guide
+  - 測第一次流程：Console 執行 localStorage.removeItem('hug_seen_guide') 後重新整理（不要加 ?dev）
+  - 按鈕紙片框：js/paper.js 自動套到所有 button（clip-path 剪底色＋::after 遮罩畫邊線）；不要套用的加 class="no-paper"（之後 5 顆手繪圖示按鈕用）
+  - 姿勢圖未放：assets/guide/pose-arms.png、pose-back.png、pose-palm.png、pose-look.png（512×512），放進去就會顯示
+  - 中文手寫字型：使用者決定先不處理，之後美編再調（霞鶩文楷、芫荽都源自 Klee One，看起來像楷書；粉圓未選）
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
