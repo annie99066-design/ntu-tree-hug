@@ -49,7 +49,7 @@ S9 抱樹日記：從選單進入
   - S2 第 2–4 頁右上角有「skip」按鈕（文字＋手繪感紙片框），點了直接回到房間淡入今日事項；第 1 句字幕頁沒有 skip；今日事項不能跳過
   - 「今日事項」永遠是出門前最後一個畫面（像接下任務），S8 打勾完成，前後呼應
 - 畫面：每頁像一張手帳內頁（紙紋、淡淡橫線、手寫感），一頁一個念頭；點一下換頁，每頁淡入完成後才接受點擊；底部有代表頁數的小圓點（目前頁實心），點小圓點可以跳回看過的頁；每頁有「點一下 · tap」小字提示；英文小字用 Gochi Hand；S1 到 S2 用淡入淡出轉場
-- 第 2 頁：「期末有點瘋？跟人 free hug 要勇氣，但 tree hug？只要你走過去。」／Free hugs take courage. Tree hugs just take a walk.
+- 第 2 頁：「期末有點瘋？跟人 free hug 要勇氣，但 tree hug，只要你走過去。」／Free hugs take courage. Tree hugs just take a walk.
 - 第 3 頁：上方標題「a tree hug？」；下方 2×2 四種抱法，每種一張手繪小人姿勢圖＋文字：張開雙臂、背靠著坐、手掌貼著樹皮、站在樹旁欣賞；最下方一行「輕輕的，不搖、不爬就好。」
   - 姿勢圖：assets/guide/pose-arms.png、pose-back.png、pose-palm.png、pose-look.png（透明背景，512×512，使用者手繪）；圖還沒畫好前用文字佔位
 - 第 4 頁：「Lord, what fools these mortals be!」——Puck《仲夏夜之夢》／今天，就當個傻傻的凡人吧。

@@ -207,14 +207,17 @@ function onPopState() {
 }
 
 /* ===== 初始化文案與事件 ===== */
+// S2 中文句子：每個全形標點（頓號除外）後面換行；搭配 CSS .guide-lines 的 white-space: pre-line
+const breakAfterPunct = (text) => text.replace(/([，。？！；：])(?!$)/g, '$1\n');
+
 $('guide-records-btn').textContent = GUIDE_TEXT.recordsBtn;
-$('guide-p2').textContent = GUIDE_TEXT.page2;
+$('guide-p2').textContent = breakAfterPunct(GUIDE_TEXT.page2);
 $('guide-p2-en').textContent = GUIDE_TEXT.page2En;
 $('guide-p3-title').textContent = GUIDE_TEXT.page3Title;
-$('guide-p3-foot').textContent = GUIDE_TEXT.page3Foot;
+$('guide-p3-foot').textContent = breakAfterPunct(GUIDE_TEXT.page3Foot);
 $('guide-p4-quote').textContent = GUIDE_TEXT.page4Quote;
 $('guide-p4-source').textContent = GUIDE_TEXT.page4Source;
-$('guide-p4').textContent = GUIDE_TEXT.page4;
+$('guide-p4').textContent = breakAfterPunct(GUIDE_TEXT.page4);
 $('guide-tap').textContent = GUIDE_TEXT.tapHint;
 $('guide-back').textContent = GUIDE_TEXT.back;
 $('guide-skip').textContent = GUIDE_TEXT.skip;

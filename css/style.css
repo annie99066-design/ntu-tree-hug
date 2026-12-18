@@ -1239,3 +1239,6 @@ button.active { background: #4f7a3d; }
   color: var(--note-text);
 }
 .guide-skip[hidden] { display: none; }
+
+/* S2 中文句子：標點後換行（換行字元由 guide.js 加入） */
+.guide-lines { white-space: pre-line; }
