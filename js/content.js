@@ -34,7 +34,7 @@ export const GUIDE_TEXT = {
   ],
   page3Foot: '輕輕的，不搖、不爬就好。',
   // 「地圖上的樹」頁（Puck 頁前面）：icons＝疊在一起的樹圖（assets/trees/ 檔名，不含 .png）；一般樹加上鬍子／愛心疊圖
-  mapTreesTitle: '地圖上的樹',
+  mapTreesTitle: 'the trees~', // 英文標題，用 .guide-en 的 Gochi Hand（中文字 Gochi Hand 沒有，會退回系統字型）
   mapTrees: [
     { icons: ['tree-recommend'], text: '貓耳朵的樹，是為你挑的' },
     { icons: ['tree-normal'], text: '一般的樹，可以抱' },
