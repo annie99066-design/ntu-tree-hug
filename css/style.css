@@ -700,7 +700,7 @@ html[data-daytile="filter"] .basemap-tint {
   --hug-person-y: 2.5%;     /* 小人相對樹的垂直位移（正數往下） */
   --hug-person-scale: 0.93; /* 小人縮放 */
   --hug-middle-pad: 0px;
-  --hug-stage-reserve: calc(var(--hug-bottom-h) + 46px + env(safe-area-inset-bottom)); /* 動畫區底部預留：下方面板高度＋離邊緣＋結束按鈕突出的一半 */
+  --hug-stage-reserve: calc(var(--hug-bottom-h) + var(--hug-float-gap) + env(safe-area-inset-bottom)); /* 動畫區底部＝下方面板上緣（12/19 使用者選 B：撐滿，結束按鈕可蓋到樹根／腳） */
   --hug-phrase-top: 71.5%;     /* 英文短句離中間區頂部 */
   --hug-phrase-size: 34px;  /* 英文短句字級 */
   --hug-phrase-rotate: -7deg;  /* 英文短句傾斜角度（負數＝逆時針） */
@@ -712,7 +712,7 @@ html[data-daytile="filter"] .basemap-tint {
   --hug-end-x: 0px;         /* 結束按鈕相對交界線中央的位移 */
   --hug-end-y: 0px;
   /* 顏色、透明度、圓角（之後統一美編時調）；透明度用 color-mix 混透明 */
-  --hug-bg: linear-gradient(to bottom, #dfe8c4, #c4d39c); /* 中間動畫區背景（白天） */
+  --hug-bg: var(--map-bg); /* 動畫周圍空白＝地圖底色（白天／夜晚跟著 --map-bg 切換；紙紋由 .paper-texture 疊在最上層） */
   --hug-top-bg: #f4f0de;
   --hug-top-alpha: 94%;
   --hug-top-radius: 0px;        /* 上方色塊下緣圓角 */
@@ -750,7 +750,6 @@ html[data-daytile="filter"] .basemap-tint {
 .hug-screen [hidden] { display: none; }
 /* S6 夜晚（藍紫 v3） */
 [data-theme="night"] .hug-screen {
-  --hug-bg: linear-gradient(to bottom, #120c2e, #2c2563);
   --hug-top-bg: #1e1648;
   --hug-top-alpha: 92%;
   --hug-top-line-color: #e3c46e;
@@ -817,9 +816,9 @@ html[data-daytile="filter"] .basemap-tint {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  /* 上＝上方面板之下；下＝預留給下方面板（contain：樹與小人完整落在兩者之間） */
+  /* 上＝上方面板之下；下＝下方面板上緣（contain：樹與小人完整落在兩者之間、放到最大、置中） */
   padding: calc(env(safe-area-inset-top) + var(--hug-float-gap) * 2 + var(--hug-top-h) + var(--hug-middle-pad)) 0 calc(var(--hug-middle-pad) + var(--hug-stage-reserve));
   container-type: size;
 }
