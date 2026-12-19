@@ -1,19 +1,111 @@
-// Kenney Fantasy UI Borders（CC0）邊框：按鈕框（panel-009、panel-013）、面板框（panel-014）
-// 做法：Panel（底色）＋Border（線）兩張圖在 canvas 上依主題染色、疊成一張，轉成 data URL 放進 CSS 變數，
-//       style.css 用 border-image（9 切片）畫在按鈕與面板上；主題切換時重新染色
-// 按鈕框 data-btnframe：paper（現在的紙片框，預設）／009／013；面板框 data-panelframe：none（預設）／014
-// ?layout 的調整視窗可切換比較；選定後把預設值改在下面的 DEFAULT_*
+// Kenney Fantasy UI Borders（CC0）邊框＋按鈕位置：每個按鈕（或一組按鈕）各自選框、框寬、位移、縮放
+// 做法：Panel（底色）＋Border（線）兩張圖在 canvas 上依主題染色、疊成一張，轉成 data URL 放進 CSS 變數；
+//       依下面 GROUPS 與目前設定產生一段樣式（<style id="frames-style">），用 border-image（9 切片）畫框，
+//       位移與縮放用獨立的 translate／scale 屬性（不蓋掉按鈕原本的 transform）
+// ?layout 的調整視窗可逐一切換、調整、直接拖曳按鈕；選定後把「複製」出來的設定貼回 FRAME_DEFAULTS
 
-/* ===== 設定 ===== */
-export const DEFAULT_BTN_FRAME = 'paper';
-export const DEFAULT_PANEL_FRAME = 'none';
+/* ===== 設定（要調整只改這一區） ===== */
+// frame：'default'＝原樣（按鈕為紙片框、面板為無框）、'009'、'013'、'014'；w＝框寬 px；dx、dy＝位移 px；s＝縮放
+// 只寫有改的欄位即可，例如 hug: { frame: '009', w: 14, dx: -6 }
+export const FRAME_DEFAULTS = {};
+
 const DIR = 'assets/vendor/kenney-fantasy-ui-borders/PNG/Double/'; // Double＝96×96；9 切片寬約三分之一（32）
 const FRAME_IDS = ['009', '013', '014'];
+export const FRAME_CHOICES = ['default', ...FRAME_IDS];
 // 顏色在 style.css 的 --frame-fill（底色）、--frame-line（線）：白天米色底＋深綠線、夜晚藍紫底＋金線
+
+// 群組：label＝調整視窗的名稱；sel＝要套用的選擇器；w＝預設框寬；minH＝有框時的最小高度
+// kind：'button'（紙片框按鈕）、'plain'（本來就沒有紙片框的選單按鈕）、'panel'（面板，不能拖曳）
+export const GROUPS = {
+  gps:       { label: 'GPS 定位（地圖下方）', sel: '#btn-gps', kind: 'button', w: 10, minH: 0 },
+  tap:       { label: '點地圖（地圖下方）', sel: '#btn-tap', kind: 'button', w: 10, minH: 0 },
+  landmark:  { label: '選地標（地圖下方）', sel: '#btn-landmark', kind: 'button', w: 10, minH: 0 },
+  next:      { label: '換一棵（地圖下方）', sel: '#btn-next', kind: 'button', w: 10, minH: 0 },
+  hug:       { label: '擁抱（S5）', sel: '#btn-hug', kind: 'button', w: 16, minH: 56 },
+  diary:     { label: '抱樹日記（選單）', sel: '#menu-diary', kind: 'button', w: 16, minH: 56 },
+  theme:     { label: '外觀三段式（選單）', sel: '.menu-segment button', kind: 'plain', w: 10, minH: 0 },
+  sounds:    { label: '聲音三開關（選單）', sel: '.menu-toggle', kind: 'plain', w: 10, minH: 0 },
+  breathYes: { label: '開始調息（S6）', sel: '#btn-breath-yes', kind: 'button', w: 16, minH: 56 },
+  breathOk:  { label: '調息完成「好」（S7）', sel: '#btn-breath-ok', kind: 'button', w: 16, minH: 56 },
+  submit:    { label: '送出（S8）', sel: '#btn-end-submit', kind: 'button', w: 16, minH: 56 },
+  share:     { label: '分享', sel: '.share-btn-main', kind: 'button', w: 16, minH: 56 },
+  panel:     { label: '面板（選單、地標清單、提示）', sel: '.menu-panel, .landmark-panel, .tile-error, .night-tip', kind: 'panel', w: 16, minH: 0 },
+};
 
 const images = {}; // id → { panel, border }
 const root = document.documentElement;
 const cssVar = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+
+// 目前設定：每個群組 { frame, w, dx, dy, s }
+const state = {};
+Object.entries(GROUPS).forEach(([name, g]) => {
+  state[name] = { frame: 'default', w: g.w, dx: 0, dy: 0, s: 1, ...(FRAME_DEFAULTS[name] || {}) };
+});
+
+export const getGroupState = (name) => ({ ...state[name] });
+
+// 只列出和預設不同的群組（「複製」用）
+export function exportChanges() {
+  const out = {};
+  Object.entries(state).forEach(([name, st]) => {
+    const base = { frame: 'default', w: GROUPS[name].w, dx: 0, dy: 0, s: 1 };
+    const diff = {};
+    Object.keys(base).forEach((k) => { if (st[k] !== base[k]) diff[k] = st[k]; });
+    if (Object.keys(diff).length) out[name] = diff;
+  });
+  return out;
+}
+
+const prefix = (sel) => sel.split(',').map((s) => `html ${s.trim()}`);
+
+function groupCss(name) {
+  const g = GROUPS[name];
+  const st = state[name];
+  const S = prefix(g.sel).join(',\n');
+  const css = [];
+  if (st.frame !== 'default') {
+    const border = `border: ${st.w}px solid transparent !important;\n  border-image: var(--frame-img-${st.frame}) 32 fill / ${st.w}px / 0 stretch !important;\n  border-radius: 0 !important;\n  background: transparent !important;`;
+    if (g.kind === 'panel') {
+      css.push(`${S} {\n  ${border}\n  box-shadow: none !important;\n}`);
+    } else {
+      css.push(`${S} {\n  ${border}\n  clip-path: none !important;\n  color: var(--btn-text) !important;\n  min-height: ${g.minH}px;\n  padding: 4px 12px !important;\n  white-space: nowrap;\n}`);
+      // 紙片框的邊線關掉（選單的按鈕本來就沒有）
+      if (g.kind === 'button') css.push(`${prefix(g.sel).map((s) => `${s}::after`).join(',\n')} { display: none; }`);
+    }
+    if (name === 'theme') {
+      css.push('html .menu-segment { border: none; overflow: visible; gap: 6px; }\nhtml .menu-segment button + button { border-left: none; }\n'
+        + 'html .menu-segment button { opacity: 0.6; }\nhtml .menu-segment button[aria-checked="true"] { opacity: 1; font-weight: 700; text-decoration: underline; }');
+    }
+    if (name === 'sounds') css.push('html .menu-toggle[aria-pressed="true"] { font-weight: 700; }');
+  }
+  if (g.kind !== 'panel' && (st.dx || st.dy || st.s !== 1)) {
+    css.push(`${S} {\n  translate: ${st.dx}px ${st.dy}px;\n  scale: ${st.s};\n}`);
+    css.push(`${prefix(g.sel).map((s) => `${s}:active`).join(',\n')} { translate: ${st.dx}px ${st.dy + 1}px; }`);
+  }
+  return css.join('\n');
+}
+
+function applyStyles() {
+  let el = document.getElementById('frames-style');
+  if (!el) {
+    el = document.createElement('style');
+    el.id = 'frames-style';
+    document.head.append(el);
+  }
+  el.textContent = Object.keys(GROUPS).map(groupCss).join('\n');
+}
+
+// 改某個群組的設定（?layout 用）
+export function setGroup(name, patch) {
+  if (!state[name]) return;
+  Object.assign(state[name], patch);
+  applyStyles();
+}
+
+// 哪個群組的按鈕被按到（拖曳用；面板不能拖）
+export function groupOf(target) {
+  return Object.keys(GROUPS).find((n) => GROUPS[n].kind !== 'panel' && target.closest?.(GROUPS[n].sel)) || null;
+}
 
 const loadImage = (src) => new Promise((resolve) => {
   const img = new Image();
@@ -52,14 +144,8 @@ function rebuild() {
   });
 }
 
-// 切換邊框（?layout 用）；也可以由程式呼叫
-export function setFrames({ btn, panel }) {
-  if (btn) root.dataset.btnframe = btn;
-  if (panel) root.dataset.panelframe = panel;
-}
-
 export async function initFrames() {
-  setFrames({ btn: DEFAULT_BTN_FRAME, panel: DEFAULT_PANEL_FRAME });
+  applyStyles(); // 先套位移（框的圖載好前不會出現框）
   await Promise.all(FRAME_IDS.map(async (id) => {
     const [panel, border] = await Promise.all([
       loadImage(`${DIR}Panel/panel-${id}.png`),

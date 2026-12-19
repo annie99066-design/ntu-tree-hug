@@ -49,6 +49,12 @@
   - D 邊框：js/frames.js 把 Kenney Panel＋Border（Double）依主題染色疊成一張，style.css 用 border-image（9 切片 32）畫在大層級按鈕（擁抱、送出、分享、調息開始、確定、抱樹日記）與面板（選單、地標清單、失敗提示、夜間提醒）。?layout 視窗可切換「按鈕框：紙片／009／013」「面板框：無／014」與框寬；預設仍是紙片／無，選定後改 frames.js 的 DEFAULT_BTN_FRAME、DEFAULT_PANEL_FRAME（複製內容最後一行會標出目前選的框）
   - 12/19 補做（待手機測試）：S2 第 3 頁四種抱法改用 CoMiGo 圖示（Hand／Pillow／Skill_16／Eye_Open，guide.js 用 data-icon 畫、跟主題換色）；之後有手繪姿勢圖，放進 assets/guide/pose-*.png 並把 content.js GUIDE_TEXT.poses 的 hand 改成 true；S3 臂展小人本來就用 assets/character/me-01.png，不用改
 
+- 12/19：邊框改成逐按鈕設定、按鈕位置可調、白天底圖改疊色預覽（待手機測試）
+  - js/frames.js 重寫：GROUPS 列出 13 個群組（GPS／點地圖／選地標／換一棵、擁抱、抱樹日記、外觀三段式、聲音三開關、開始調息、調息完成、送出、分享、面板）；每組各自選框（原樣／009／013／014）、框寬、左右上下位移、縮放，依設定產生 <style id="frames-style">（位移用獨立的 translate／scale）。選定後把 ?layout「複製」出來的 FRAME_DEFAULTS 貼回 frames.js 最上面
+  - ?layout 視窗：「邊框與按鈕位置」選群組＋滑桿；「拖曳按鈕」開啟後可直接拖地圖下方按鈕列、S5 擁抱鈕等（拖曳時不會觸發按鈕功能）；面板群組不能拖
+  - 白天底圖：預設改成「輕微濾鏡＋疊色」（--day-tint-*，混合模式 soft-light，可選 color／multiply／overlay）；?layout 可切回舊濾鏡（html[data-daytile="filter"]）；調好後貼回 style.css :root
+  - 換底圖（CARTO light_nolabels）不需要另外申請：同一把 key、同一組網域限制即可（夜晚的 dark_nolabels 已經這樣在用）
+
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
 - 已完成：

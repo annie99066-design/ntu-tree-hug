@@ -1,5 +1,5 @@
 import { fitPhrase } from './hug.js';
-import { setFrames } from './frames.js';
+import { GROUPS, FRAME_CHOICES, getGroupState, setGroup, groupOf, exportChanges } from './frames.js';
 
 // 開發用：版面調整視窗（網址加 ?layout 才會載入，正式畫面不出現）
 // 「拖曳模式」開啟時，直接在 S6 畫面上拖動元素；也可以用滑桿微調；顏色、透明度、圓角也在這裡調
@@ -343,15 +343,18 @@ export function initLayoutPanel(screen) {
  * 夜晚樹顏色改了會通知 map.js 重畫樹（nightsettingschange 事件）
  */
 const NIGHT_CONTROLS = [
-  { group: '白天底圖調色' },
+  { group: '白天底圖：疊色（預設）' },
+  color('--day-tint-color', '疊色顏色'),
+  { name: '--day-tint-opacity', label: '疊色不透明度', min: 0, max: 1, step: 0.01, unit: '' },
+  { name: '--day-tint-saturate', label: '飽和度 saturate', min: 0, max: 1.5, step: 0.01, unit: '' },
+  { name: '--day-tint-brightness', label: '亮度 brightness', min: 0.7, max: 1.3, step: 0.01, unit: '' },
+  { name: '--day-tint-contrast', label: '對比 contrast', min: 0.6, max: 1.4, step: 0.01, unit: '' },
+  { group: '白天底圖：舊濾鏡（要按上方「濾鏡」才有效）' },
   { name: '--day-tile-sepia', label: '褐色 sepia', min: 0, max: 1, step: 0.01, unit: '' },
   { name: '--day-tile-hue', label: '色相 hue-rotate', min: -90, max: 90, step: 1, unit: 'deg' },
   { name: '--day-tile-saturate', label: '飽和度 saturate', min: 0, max: 2, step: 0.01, unit: '' },
   { name: '--day-tile-brightness', label: '亮度 brightness', min: 0.7, max: 1.3, step: 0.01, unit: '' },
   { name: '--day-tile-contrast', label: '對比 contrast', min: 0.6, max: 1.4, step: 0.01, unit: '' },
-  { group: 'Kenney 邊框寬度' },
-  { name: '--frame-btn-w', label: '按鈕框寬', min: 6, max: 28, step: 1, unit: 'px' },
-  { name: '--frame-panel-w', label: '面板框寬', min: 6, max: 28, step: 1, unit: 'px' },
   { group: '夜晚樹圖示' },
   color('--night-tree-normal', '一般'),
   color('--night-tree-low', '低級避雷'),
@@ -379,17 +382,28 @@ export function initNightPanel() {
       <div class="row-btns">
         <button type="button" data-act="theme">切換白天／夜晚</button>
       </div>
-      <h4>按鈕框（擁抱、送出、分享、日記等）</h4>
+      <h4>白天底圖調色方式</h4>
       <div class="row-btns">
-        <button type="button" data-btnframe="paper">紙片</button>
-        <button type="button" data-btnframe="009">009</button>
-        <button type="button" data-btnframe="013">013</button>
+        <button type="button" data-daytile="tint">疊色</button>
+        <button type="button" data-daytile="filter">濾鏡</button>
       </div>
-      <h4>面板框（選單、地標清單）</h4>
+      <h4>疊色混合模式</h4>
       <div class="row-btns">
-        <button type="button" data-panelframe="none">無</button>
-        <button type="button" data-panelframe="014">014</button>
+        <button type="button" data-blend="soft-light">soft-light</button>
+        <button type="button" data-blend="color">color</button>
+        <button type="button" data-blend="multiply">multiply</button>
+        <button type="button" data-blend="overlay">overlay</button>
       </div>
+      <h4>邊框與按鈕位置</h4>
+      <select id="frame-group"></select>
+      <div class="row-btns" id="frame-choices"></div>
+      <div class="frame-sliders">
+        <label>框寬<span id="fv-w"></span><input type="range" id="f-w" min="4" max="30" step="1"></label>
+        <label>左右位移<span id="fv-dx"></span><input type="range" id="f-dx" min="-150" max="150" step="1"></label>
+        <label>上下位移<span id="fv-dy"></span><input type="range" id="f-dy" min="-150" max="150" step="1"></label>
+        <label>縮放<span id="fv-s"></span><input type="range" id="f-s" min="0.6" max="1.6" step="0.01"></label>
+      </div>
+      <div class="row-btns"><button type="button" data-act="drag">拖曳按鈕：關</button></div>
       <div class="sliders"></div>
       <div class="row-btns">
         <button type="button" data-act="copy">複製</button>
@@ -419,9 +433,10 @@ export function initNightPanel() {
     redrawTimer = setTimeout(() => window.dispatchEvent(new Event('nightsettingschange')), 120);
   };
 
-  // 複製的內容：:root 數值＋目前選的邊框（框款式不是 CSS 變數，另外用註解標出）
+  // 複製的內容：:root 數值＋底圖調色方式與混合模式＋各按鈕的邊框／位置（FRAME_DEFAULTS 貼回 js/frames.js）
   function updateOutput() {
-    output.value = `:root {\n${items.map((it) => `  ${it.name}: ${values[it.name]}${it.unit};`).join('\n')}\n}\n/* 按鈕框：${root.dataset.btnframe || 'paper'}　面板框：${root.dataset.panelframe || 'none'} */`;
+    const blend = getComputedStyle(root).getPropertyValue('--day-tint-blend').trim();
+    output.value = `:root {\n${items.map((it) => `  ${it.name}: ${values[it.name]}${it.unit};`).join('\n')}\n  --day-tint-blend: ${blend};\n}\n/* 白天底圖：${root.dataset.daytile || 'tint'} */\nFRAME_DEFAULTS = ${JSON.stringify(exportChanges())}`;
   }
 
   function setValue(c, v) {
@@ -453,21 +468,77 @@ export function initNightPanel() {
     input.addEventListener('input', () => setValue(c, c.type === 'color' ? input.value : Number(input.value)));
   });
   items.forEach((c) => setValue(c, defaults[c.name]));
-  // 目前選的邊框按鈕亮起來
-  panel.querySelectorAll('[data-btnframe],[data-panelframe]').forEach((b) => {
-    const key = b.dataset.btnframe ? 'btnframe' : 'panelframe';
-    b.classList.toggle('on', root.dataset[key] === b.dataset[key]);
+  // ----- 邊框與按鈕位置 -----
+  const groupSelect = panel.querySelector('#frame-group');
+  const choicesBox = panel.querySelector('#frame-choices');
+  const fInputs = { w: panel.querySelector('#f-w'), dx: panel.querySelector('#f-dx'), dy: panel.querySelector('#f-dy'), s: panel.querySelector('#f-s') };
+  let current = Object.keys(GROUPS)[0];
+  Object.entries(GROUPS).forEach(([name, g]) => groupSelect.append(new Option(g.label, name)));
+  FRAME_CHOICES.forEach((id) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.gframe = id;
+    b.textContent = id === 'default' ? '原樣' : id;
+    choicesBox.append(b);
   });
+  // 把目前群組的設定顯示在按鈕與滑桿上
+  function refreshGroup() {
+    const st = getGroupState(current);
+    groupSelect.value = current;
+    choicesBox.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.gframe === st.frame));
+    Object.entries(fInputs).forEach(([k, input]) => {
+      input.value = st[k];
+      panel.querySelector('#fv-' + k).textContent = st[k];
+    });
+    panel.querySelectorAll('[data-daytile]').forEach((b) => b.classList.toggle('on', (root.dataset.daytile || 'tint') === b.dataset.daytile));
+    const blend = getComputedStyle(root).getPropertyValue('--day-tint-blend').trim();
+    panel.querySelectorAll('[data-blend]').forEach((b) => b.classList.toggle('on', blend === b.dataset.blend));
+    updateOutput();
+  }
+  groupSelect.addEventListener('change', () => { current = groupSelect.value; refreshGroup(); });
+  Object.entries(fInputs).forEach(([k, input]) => {
+    input.addEventListener('input', () => { setGroup(current, { [k]: Number(input.value) }); refreshGroup(); });
+  });
+  refreshGroup();
+
+  // 拖曳模式：直接用手指（或滑鼠）拖按鈕，拖到的按鈕所屬群組會被選取；拖曳時不會觸發按鈕原本的功能
+  let dragOn = false;
+  let drag = null;
+  const outsidePanel = (e) => !panel.contains(e.target);
+  document.addEventListener('pointerdown', (e) => {
+    if (!dragOn || !outsidePanel(e)) return;
+    const g = groupOf(e.target);
+    if (!g) return;
+    e.preventDefault();
+    e.stopPropagation();
+    current = g;
+    const st = getGroupState(g);
+    drag = { g, x: e.clientX, y: e.clientY, dx: st.dx, dy: st.dy };
+    refreshGroup();
+  }, true);
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    e.preventDefault();
+    setGroup(drag.g, { dx: Math.round(drag.dx + e.clientX - drag.x), dy: Math.round(drag.dy + e.clientY - drag.y) });
+    refreshGroup();
+  }, true);
+  const endDrag = () => { drag = null; };
+  document.addEventListener('pointerup', endDrag, true);
+  document.addEventListener('pointercancel', endDrag, true);
+  document.addEventListener('click', (e) => {
+    if (dragOn && outsidePanel(e) && groupOf(e.target)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 
   panel.addEventListener('click', (e) => {
     const ds = e.target.dataset || {};
-    if (ds.btnframe || ds.panelframe) {
-      setFrames({ btn: ds.btnframe, panel: ds.panelframe });
-      panel.querySelectorAll('[data-btnframe],[data-panelframe]').forEach((b) => {
-        const key = b.dataset.btnframe ? 'btnframe' : 'panelframe';
-        b.classList.toggle('on', root.dataset[key] === b.dataset[key]);
-      });
-      updateOutput();
+    if (ds.gframe) { setGroup(current, { frame: ds.gframe }); refreshGroup(); return; }
+    if (ds.daytile) { root.dataset.daytile = ds.daytile; refreshGroup(); return; }
+    if (ds.blend) { root.style.setProperty('--day-tint-blend', ds.blend); refreshGroup(); return; }
+    if (e.target.dataset?.act === 'drag') {
+      dragOn = !dragOn;
+      root.classList.toggle('drag-on', dragOn);
+      e.target.textContent = dragOn ? '拖曳按鈕：開' : '拖曳按鈕：關';
+      e.target.classList.toggle('on', dragOn);
       return;
     }
     const act = e.target.dataset?.act;

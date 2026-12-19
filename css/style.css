@@ -51,6 +51,14 @@
   --day-tile-brightness: 1.04;
   --day-tile-contrast: 0.92;
 
+  /* 白天底圖疊色（預設，data-daytile 不是 filter 時）：濾鏡只留輕微調整，顏色靠疊一層色；?layout 可調 */
+  --day-tint-color: #d8e0a8;
+  --day-tint-opacity: 0.45;
+  --day-tint-blend: soft-light; /* soft-light／color／multiply／overlay */
+  --day-tint-saturate: 0.85;
+  --day-tint-brightness: 1.02;
+  --day-tint-contrast: 0.95;
+
   /* 夜晚地圖（只在夜晚生效；?layout 可調） */
   --night-tile-filter: brightness(1.1);
   --night-tint-color: #5b4f96;
@@ -434,7 +442,17 @@ button.active { background: var(--btn-active-bg); }
 .data-source a { color: inherit; }
 
 /* 底圖調色：CARTO Voyager 往淡黃綠、柔和的方向調（換底圖時一起改） */
-.basemap-tint {
+/* 白天底圖：預設＝輕微濾鏡＋疊色；html[data-daytile="filter"]＝舊的濾鏡調色 */
+html:not([data-daytile="filter"]) .basemap-tint {
+  filter: saturate(var(--day-tint-saturate)) brightness(var(--day-tint-brightness)) contrast(var(--day-tint-contrast));
+}
+html:not([data-daytile="filter"]):not([data-theme="night"]) .night-tint-pane {
+  display: block;
+  mix-blend-mode: var(--day-tint-blend);
+  opacity: var(--day-tint-opacity);
+}
+html:not([data-daytile="filter"]):not([data-theme="night"]) .night-tint-pane div { background: var(--day-tint-color); }
+html[data-daytile="filter"] .basemap-tint {
   filter: sepia(var(--day-tile-sepia)) hue-rotate(var(--day-tile-hue)) saturate(var(--day-tile-saturate)) brightness(var(--day-tile-brightness)) contrast(var(--day-tile-contrast));
 }
 /* 夜晚底圖：CARTO dark_nolabels（map.js 換網址）＋濾鏡；疊色是 map.js 建立的 nightTint 圖層，夾在底圖與樹之間 */
@@ -1758,34 +1776,11 @@ button.active { background: var(--btn-active-bg); }
 }
 .menu-link { padding: 4px 2px; background: none; font-size: 12px; color: var(--text-2); text-decoration: underline; }
 
-/* Kenney 邊框（js/frames.js 產生 --frame-img-009／013／014；?layout 切換 data-btnframe／data-panelframe） */
+/* Kenney 邊框（js/frames.js 產生 --frame-img-009／013／014，並依各按鈕的設定產生 <style id="frames-style">） */
 :root {
   --frame-fill: #f4f1e0;   /* 邊框底色（白天米色） */
   --frame-line: #34502c;   /* 邊框線（白天深綠） */
-  --frame-btn-w: 16px;     /* 按鈕框顯示寬度（9 切片的邊） */
-  --frame-panel-w: 16px;   /* 面板框顯示寬度 */
 }
 [data-theme="night"] { --frame-fill: #2a2358; --frame-line: #e3c46e; }
-html[data-btnframe="009"] { --frame-btn-img: var(--frame-img-009); }
-html[data-btnframe="013"] { --frame-btn-img: var(--frame-img-013); }
-/* 大層級按鈕：擁抱、送出、分享、調息開始、關閉提示、抱樹日記；紙片框的邊線與剪裁關掉 */
-html:is([data-btnframe="009"], [data-btnframe="013"]) :is(#btn-hug, #btn-end-submit, .share-btn-main, #btn-breath-yes, #btn-breath-ok, #menu-diary) {
-  border: var(--frame-btn-w) solid transparent !important;
-  border-image: var(--frame-btn-img) 32 fill / var(--frame-btn-w) / 0 stretch !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  clip-path: none !important;
-  color: var(--btn-text) !important;
-  min-height: 56px;
-  padding: 4px 14px !important;
-}
-html:is([data-btnframe="009"], [data-btnframe="013"]) :is(#btn-hug, #btn-end-submit, .share-btn-main, #btn-breath-yes, #btn-breath-ok, #menu-diary)::after { display: none; }
-/* 面板框：選單、地標清單、失敗提示、夜間提醒 */
-html[data-panelframe="014"] :is(.menu-panel, .landmark-panel, .tile-error, .night-tip) {
-  border: var(--frame-panel-w) solid transparent;
-  border-image: var(--frame-img-014) 32 fill / var(--frame-panel-w) / 0 stretch;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-html[data-panelframe="014"] .menu-panel { padding: 8px; }
+/* ?layout 拖曳按鈕時：不要捲動畫面 */
+html.drag-on button { touch-action: none; }
