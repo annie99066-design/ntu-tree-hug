@@ -693,20 +693,21 @@ html[data-daytile="filter"] .basemap-tint {
 /* ===== S6 擁抱 ===== */
 /* 版面數值集中在這裡；?layout 的調整視窗改的就是這些變數 */
 .hug-screen {
-  --hug-stage-x: -2px;       /* 整組動畫（樹＋小人）位移 */
-  --hug-stage-y: 56px;
-  --hug-stage-scale: 1.14;     /* 整組動畫縮放（以底部中央為基準；大於 1 可能被上下色塊切到） */
+  --hug-stage-x: 0px;        /* 整組動畫（樹＋小人）位移 */
+  --hug-stage-y: 0px;
+  --hug-stage-scale: 1;        /* 整組動畫縮放；12/19 第二輪改為 contain（完整顯示、不裁切），維持 1 */
   --hug-person-x: 0%;       /* 小人相對樹的水平位移（正數往右） */
   --hug-person-y: 2.5%;     /* 小人相對樹的垂直位移（正數往下） */
   --hug-person-scale: 0.93; /* 小人縮放 */
   --hug-middle-pad: 0px;
-  --hug-stage-reserve: 150px; /* 動畫區底部預留給下方色塊的高度；下方色塊疊在動畫上，內容多寡不影響動畫大小 */    /* 中間動畫區上下留白 */
+  --hug-stage-reserve: calc(var(--hug-bottom-h) + 46px + env(safe-area-inset-bottom)); /* 動畫區底部預留：下方面板高度＋離邊緣＋結束按鈕突出的一半 */
   --hug-phrase-top: 71.5%;     /* 英文短句離中間區頂部 */
   --hug-phrase-size: 34px;  /* 英文短句字級 */
   --hug-phrase-rotate: -7deg;  /* 英文短句傾斜角度（負數＝逆時針） */
   --hug-ask-top: 30%;       /* 詢問框離頂部 */
-  --hug-top-h: 52px;        /* 上方色塊高度（不含瀏海區） */
-  --hug-bottom-h: auto;     /* 下方色塊高度；auto＝依內容 */
+  --hug-top-h: 56px;        /* 上方漂浮面板高度（含 013 框；不含瀏海區） */
+  --hug-bottom-h: 128px;    /* 下方漂浮面板高度（含框；內容超過時面板內捲動） */
+  --hug-float-gap: 10px;    /* 漂浮面板離畫面邊緣 */
   --hug-phrase-x: 3px;      /* 英文短句水平位移 */
   --hug-end-x: 0px;         /* 結束按鈕相對交界線中央的位移 */
   --hug-end-y: 0px;
@@ -773,34 +774,28 @@ html[data-daytile="filter"] .basemap-tint {
 [data-theme="night"] .hug-phrase { text-shadow: 0 0 8px rgba(18, 10, 46, 0.9); }
 
 /* 上方色塊：返回鍵＋樹名｜區域 */
+/* 上下各一個漂浮的小面板（013 框由 frames.js 的 hugPanels 群組套上，框內底色＝--frame-fill） */
 .hug-top {
-  position: relative;
-  flex: 0 0 auto;
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--hug-float-gap));
+  left: var(--hug-float-gap);
+  right: var(--hug-float-gap);
+  height: var(--hug-top-h);
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: calc(var(--hug-top-h) + env(safe-area-inset-top));
-  z-index: 2; /* 放大後的樹不蓋過上方色塊 */
-  padding-top: env(safe-area-inset-top);
-  border-radius: 0 0 var(--hug-top-radius) var(--hug-top-radius);
-  background: color-mix(in srgb, var(--hug-top-bg) var(--hug-top-alpha), transparent);
-}
-.hug-top::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--hug-top-line-w);
-  background: color-mix(in srgb, var(--hug-top-line-color) var(--hug-top-line-alpha), transparent);
-  pointer-events: none;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--hug-top-bg) var(--hug-top-alpha), transparent); /* 框載入前的備用底色 */
+  border-radius: 14px;
 }
 .hug-back {
   position: absolute;
-  left: 6px;
-  bottom: 4px;
-  width: 44px;
-  height: 44px;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
   padding: 0;
   background: transparent;
   color: var(--hug-back-color);
@@ -808,7 +803,7 @@ html[data-daytile="filter"] .basemap-tint {
   font-weight: bold;
 }
 .hug-top h2 {
-  max-width: calc(100% - 110px);
+  max-width: calc(100% - 90px);
   margin: 0;
   font-size: 16px;
   color: var(--hug-title-color);
@@ -819,20 +814,20 @@ html[data-daytile="filter"] .basemap-tint {
 
 /* 中間：樹與小人在上下色塊之間等比縮放、完整顯示 */
 .hug-middle {
-  position: relative;
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: var(--hug-middle-pad) 0 calc(var(--hug-middle-pad) + var(--hug-stage-reserve));
+  /* 上＝上方面板之下；下＝預留給下方面板（contain：樹與小人完整落在兩者之間） */
+  padding: calc(env(safe-area-inset-top) + var(--hug-float-gap) * 2 + var(--hug-top-h) + var(--hug-middle-pad)) 0 calc(var(--hug-middle-pad) + var(--hug-stage-reserve));
   container-type: size;
 }
 /* 樹與小人畫布比例相同（1080×1987、512×942），同寬疊放即對齊 */
 .hug-stage {
   position: relative;
-  /* 等比縮放；畫面較細長時加寬，讓縮放後的寬度一定蓋滿左右（上方可能被上方色塊蓋住） */
-  width: max(min(100cqw, 100cqh * 1080 / 1987), (100cqw + 8px) / var(--hug-stage-scale));
+  /* contain：等比縮放，寬高都不超過動畫區（左右可能有空白，由背景填滿） */
+  width: min(100cqw, 100cqh * 1080 / 1987);
   aspect-ratio: 1080 / 1987;
   transform: translate(var(--hug-stage-x), var(--hug-stage-y)) scale(var(--hug-stage-scale));
   transform-origin: bottom center;
@@ -879,31 +874,29 @@ html[data-daytile="filter"] .basemap-tint {
 /* 下方色塊：結束按鈕跨在交界線上，內容在裡面捲動 */
 .hug-bottom {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1;
+  left: var(--hug-float-gap);
+  right: var(--hug-float-gap);
+  bottom: calc(env(safe-area-inset-bottom) + var(--hug-float-gap));
+  z-index: 3;
   display: flex;
+  box-sizing: border-box;
   height: var(--hug-bottom-h);
-  max-height: 60%;
-  border-radius: var(--hug-bottom-radius) var(--hug-bottom-radius) 0 0;
-  background: color-mix(in srgb, var(--hug-bottom-bg) var(--hug-bottom-alpha), transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--hug-bottom-bg) var(--hug-bottom-alpha), transparent); /* 框載入前的備用底色 */
   color: var(--hug-text-color);
 }
 .hug-bottom-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 30px 18px calc(10px + env(safe-area-inset-bottom));
-  line-height: 1.6;
+  padding: 18px 4px 2px; /* 上方讓出「結束」按鈕突出的一半 */
+  line-height: 1.5;
+  font-size: 13px;
 }
-.hug-bottom-scroll .tree-notes {
-  margin-top: 0;
-  border-radius: var(--hug-notes-radius);
-  background: color-mix(in srgb, var(--hug-notes-bg) var(--hug-notes-alpha), transparent);
-}
+.hug-bottom-scroll .tree-facts { margin: 0 0 6px; }
 .btn-hug-end {
   position: absolute;
-  top: 0;
+  top: -12px; /* 013 框寬 12px：讓按鈕中心落在面板外緣 */
   left: 50%;
   z-index: 1;
   transform: translate(calc(-50% + var(--hug-end-x)), calc(-50% + var(--hug-end-y)));

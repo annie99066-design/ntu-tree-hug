@@ -238,19 +238,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && hugPhase === 'hugging') requestWakeLock();
 });
 
-// 上方「樹名｜區域」、下方抱樹小提醒與樹木數據、隨機英文短句
+// 上方「樹名｜區域」、下方樹木數據、隨機英文短句
 function fillHugInfo(tree) {
   $('hug-title').textContent = tree.zone ? HUG_TEXT.title(tree.name_zh, tree.zone) : tree.name_zh;
 
-  const box = $('hug-notes');
-  box.replaceChildren();
-  careNotes(tree).forEach((text) => {
-    const p = document.createElement('p');
-    p.textContent = text;
-    box.append(p);
-  });
-  box.hidden = !box.hasChildNodes();
-
+  // 12/19 第二輪：S6 不再重複顯示抱樹小提醒（S5 已顯示）
   // 能進到 S6 的樹都可以抱
   fillList(factRows(tree, currentPeople, true), 'hug-facts');
   $('hug-facts').hidden = !$('hug-facts').hasChildNodes();
