@@ -9,9 +9,9 @@
 // 只寫有改的欄位即可，例如 hug: { frame: '009', w: 14, dx: -6 }
 // 12/19 使用者在 ?layout 選定
 export const FRAME_DEFAULTS = {
-  gps:       { frame: '014', bw: 108, bh: 45, fs: 14 }, // 這排改用 .locate-row 置中，不用位移
-  tap:       { frame: '014', bw: 110, bh: 45, fs: 14 },
-  landmark:  { frame: '014', bw: 110, bh: 45, fs: 14 },
+  gps:       { frame: '014', bw: 108, bh: 54, fs: 11 }, // 這排改用 .locate-row 置中，不用位移
+  tap:       { frame: '014', bw: 110, bh: 54, fs: 11 },
+  landmark:  { frame: '014', bw: 110, bh: 54, fs: 11 }, // 12/19 第二輪：圖示＋下方小字，加高、字改小
   next:      { frame: '013', dx: -2, bw: 65, bh: 31, fs: 11 },
   hug:       { dx: -132, dy: -112, bw: 122, bh: 53, fs: 19 },
   diary:     { frame: '009', bh: 66, fs: 21 },

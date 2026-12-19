@@ -501,7 +501,7 @@ function fillTexts() {
   $('btn-landmark').textContent = MAP_TEXT.btnLandmark;
   $('landmark-close-btn').textContent = MAP_TEXT.landmarkClose;
   $('btn-solitude').setAttribute('aria-label', MAP_TEXT.solitude);
-  $('btn-next').textContent = MAP_TEXT.btnNext;
+  $('btn-next').setAttribute('aria-label', MAP_TEXT.btnNext); // 只有圖示
   $('tile-error-text').textContent = MAP_TEXT.tileError;
   $('tile-reload-btn').textContent = MAP_TEXT.tileReload;
   $('data-source').textContent = DATA_SOURCE;

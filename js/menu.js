@@ -165,7 +165,7 @@ function renderDiary() {
 }
 
 // ===== 初始化文案與事件 =====
-$('btn-menu').textContent = MENU_TEXT.button; // 圖示（Book_Closed）在文字上方
+$('btn-menu').setAttribute('aria-label', MENU_TEXT.button); // 只有圖示（Book_Closed）
 $('menu-title').textContent = MENU_TEXT.title;
 $('menu-guide').textContent = MENU_TEXT.guide;
 $('menu-armspan').textContent = MENU_TEXT.armSpan;

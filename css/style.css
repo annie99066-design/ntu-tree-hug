@@ -178,7 +178,7 @@ html, body {
   /* 右上角選單按鈕；之後統一美編再調 */
   --menu-btn-top: 12px;
   --menu-btn-right: 12px;
-  --menu-btn-w: 56px;
+  --menu-btn-w: 48px;
   --menu-btn-h: 48px; /* 左上角標題也用這個高度，兩者垂直置中對齊 */
   --map-logo-size: 28px;
   --menu-bg: var(--bg);
@@ -1722,11 +1722,21 @@ html[data-daytile="filter"] .basemap-tint {
   justify-content: center;
 }
 /* 圖示放文字後面：換一棵 →、skip → */
-#btn-next, .guide-skip { display: inline-flex; flex-direction: row-reverse; align-items: center; }
-#btn-next::before, .guide-skip::before { margin: 0 0 0 0.3em; }
-/* 地圖右上角選單鈕：圖示在上、文字在下 */
-.menu-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 12px; }
-.menu-btn::before { margin: 0; width: 22px; height: 22px; }
+.guide-skip { display: inline-flex; flex-direction: row-reverse; align-items: center; }
+.guide-skip::before { margin: 0 0 0 0.3em; }
+/* 地圖下方 GPS 定位／點地圖／選地標：圖示在上、小字在下 */
+/* 加框後上下框各佔約 10px：用 id 蓋過 frames.js 的 padding，54px 高放得下 18px 圖示＋11px 字 */
+.locate-row button { flex-direction: column; gap: 1px; font-size: 11px; line-height: 1; }
+html .locate-row > #btn-gps,
+html .locate-row > #btn-tap,
+html .locate-row > #btn-landmark { padding: 2px 6px !important; }
+.locate-row button::before { margin: 0; width: 18px; height: 18px; }
+/* 只有圖示的按鈕：換一棵、獨處模式、右上角選單（文字在 aria-label） */
+#btn-solitude { min-width: 48px; min-height: 36px; padding: 6px 12px; }
+html .recommend-row > #btn-next { padding: 0 12px !important; } /* 換一棵 bh 31 有框，上下不留白 */
+#btn-next::before { margin: 0; width: 20px; height: 20px; }
+#btn-solitude::before, .menu-btn::before { margin: 0; width: 24px; height: 24px; }
+.menu-btn { display: flex; align-items: center; justify-content: center; padding: 0; }
 .diary-share { display: inline-flex; align-items: center; }
 
 /* 選單：同一頁分組 */
