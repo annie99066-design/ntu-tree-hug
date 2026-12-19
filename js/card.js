@@ -1,46 +1,58 @@
 // F11 分享圖卡：用 canvas 畫 1080×1350 PNG，並提供「預覽＋分享」面板（S8 與抱樹日記共用）
 import { END_TEXT, SHARE_TEXT, SITE_URL, tagLabel } from './content.js';
+import { getTree } from './map.js';
+import { getArmSpan } from './storage.js';
+import { peopleNeeded, imageFor, catImageFor } from './tree-shape.js';
 
 /* ===== 圖卡版面數值（統一美編時只改這裡；座標單位是圖卡像素，文字一律置中） ===== */
+// 12/19 第二輪：上半是樹形圖（S5 那張，闊葉疊貓咪），下半由下往上排文字；外圍 013 框＋紙紋；固定白天配色
 export const CARD_STYLE = {
   width: 1080,
   height: 1350,
   fontFamily: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif',
-  bg: '#ebf1e4',
-  frameColor: '#7fa36b',   // 外框顏色
-  frameInset: 40,          // 外框離邊緣
-  frameWidth: 6,
-  frameRadius: 36,
-  title:    { y: 190, size: 72, weight: 'bold', color: '#536a4d' },   // ☑ 今日成就：一個擁抱
-  subtitle: { y: 275, size: 38, weight: 'normal', color: '#6f8768' }, // Achievement unlocked: one hug
-  treeName: { y: 470, size: 120, weight: 'bold', color: '#3f5a3a', maxWidth: 900 },
-  zone:     { y: 565, size: 46, weight: 'normal', color: '#536a4d' },
-  date:     { y: 630, size: 40, weight: 'normal', color: '#6f8768' },
+  bg: '#f4f1e0',           // 白天米色底（同 style.css 的 --frame-fill）
+  frame: {
+    id: '013',             // Kenney 框編號（assets/vendor/kenney-fantasy-ui-borders/PNG/Double/）
+    fill: '#f4f1e0',
+    line: '#34502c',
+    inset: 20,             // 框離圖卡邊緣
+    width: 44,             // 框寬（9 切片的邊）
+  },
+  paper: { tile: 360, opacity: 0.3 }, // 紙紋（multiply）：圖磚邊長（圖卡像素）、不透明度
+  tree: { top: 84, minH: 380, maxH: 660, gapBelow: 20 }, // 樹形圖區：上緣、最小／最大高度、離文字的距離
+  textBottom: 1215,        // 文字區下緣（網址在它下面）
+  title:    { size: 54, weight: 'bold', color: '#2f4a2a', lineHeight: 64 },   // ☑ 今日成就：一個擁抱
+  subtitle: { size: 30, weight: 'normal', color: '#4d6747', lineHeight: 40 }, // Achievement unlocked: one hug
+  treeName: { size: 96, weight: 'bold', color: '#2f4a2a', maxWidth: 860, lineHeight: 112, gapAbove: 14 },
+  zone:     { size: 40, weight: 'normal', color: '#2f4a2a', lineHeight: 52 },
+  date:     { size: 34, weight: 'normal', color: '#4d6747', lineHeight: 44 },
   tags: {
-    startY: 700,           // 第一排 tag 的上緣
-    size: 36,
+    gapAbove: 22,
+    size: 30,
     weight: 'normal',
-    padX: 26,              // 膠囊左右內距
-    height: 68,
-    gapX: 16,
-    gapY: 18,
-    maxWidth: 880,         // 一排最寬
-    bg: '#7fa36b',
-    color: '#ffffff',
+    padX: 24,              // 膠囊左右內距
+    height: 56,
+    gapX: 14,
+    gapY: 14,
+    maxWidth: 860,         // 一排最寬
+    bg: '#2f4a2a',
+    color: '#f4f1e0',
   },
   note: {
-    gapAfterTags: 50,      // 離 tag 區下緣（沒有 tag 時離日期）
-    size: 46,
+    gapAbove: 24,
+    size: 38,
     weight: 'normal',
-    color: '#3f5a3a',
-    maxWidth: 840,
-    lineHeight: 62,
-    maxLines: 3,
+    color: '#2f4a2a',
+    maxWidth: 820,
+    lineHeight: 50,
+    maxLines: 2,
   },
-  url: { y: 1275, size: 34, weight: 'normal', color: '#6f8768' },
+  url: { y: 1258, size: 28, weight: 'normal', color: '#4d6747' },
 };
 
 const S = CARD_STYLE;
+const FRAME_DIR = 'assets/vendor/kenney-fantasy-ui-borders/PNG/Double/';
+const PAPER_SRC = 'assets/texture/paper.jpg';
 
 function setFont(ctx, spec) {
   ctx.font = `${spec.weight} ${spec.size}px ${S.fontFamily}`;
@@ -109,35 +121,109 @@ function layoutTags(ctx, tags) {
   return rows;
 }
 
+/* ===== 圖片（載入一次後快取；載不到就略過，不讓圖卡畫不出來） ===== */
+const imageCache = new Map();
+function loadImg(src) {
+  if (!imageCache.has(src)) {
+    imageCache.set(src, new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => { console.warn('圖卡圖片載入失敗：', src); resolve(null); };
+      img.src = src;
+    }));
+  }
+  return imageCache.get(src);
+}
+
+// 把白色（調色盤）圖染成指定顏色，保留透明度
+function tinted(img, color) {
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+// 013 框：Panel（底色）＋Border（線）染色疊成一張，再用 9 切片畫到指定大小
+async function drawFrame(ctx) {
+  const f = S.frame;
+  const [panel, border] = await Promise.all([
+    loadImg(`${FRAME_DIR}Panel/panel-${f.id}.png`),
+    loadImg(`${FRAME_DIR}Border/panel-border-${f.id}.png`),
+  ]);
+  if (!panel || !border) return;
+  const src = document.createElement('canvas');
+  src.width = panel.naturalWidth;
+  src.height = panel.naturalHeight;
+  const sctx = src.getContext('2d');
+  sctx.drawImage(tinted(panel, f.fill), 0, 0);
+  sctx.drawImage(tinted(border, f.line), 0, 0);
+
+  const slice = src.width / 3; // 與 frames.js 相同：9 切片寬約三分之一
+  const x = f.inset;
+  const y = f.inset;
+  const w = S.width - f.inset * 2;
+  const h = S.height - f.inset * 2;
+  const b = f.width;
+  const sx = [0, slice, src.width - slice];
+  const sw = [slice, src.width - slice * 2, slice];
+  const dx = [x, x + b, x + w - b];
+  const dw = [b, w - b * 2, b];
+  const dy = [y, y + b, y + h - b];
+  const dh = [b, h - b * 2, b];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      ctx.drawImage(src, sx[c], sx[r], sw[c], sw[r], dx[c], dy[r], dw[c], dh[r]);
+    }
+  }
+}
+
+// 紙紋：整張圖卡鋪上去（multiply）
+async function drawPaper(ctx) {
+  const img = await loadImg(PAPER_SRC);
+  if (!img) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = S.paper.opacity;
+  const t = S.paper.tile;
+  for (let y = 0; y < S.height; y += t) {
+    for (let x = 0; x < S.width; x += t) ctx.drawImage(img, x, y, t, t);
+  }
+  ctx.restore();
+}
+
+// 這筆紀錄的樹形圖（S5 那張）與貓咪疊圖；找不到這棵樹就回傳空陣列
+async function treeLayers(entry) {
+  const tree = getTree(entry.treeId);
+  if (!tree) return [];
+  const people = peopleNeeded(tree.girth_cm, getArmSpan());
+  const paths = [imageFor(tree, people), catImageFor(tree, people)].filter(Boolean);
+  const imgs = await Promise.all(paths.map(loadImg));
+  return imgs.filter(Boolean);
+}
+
 /**
- * 把圖卡畫在 canvas 上（同步）
- * entry：{ date, name, zone, tags, note }；舊紀錄沒有 tags 就不畫 tag 區
+ * 把圖卡畫在 canvas 上
+ * entry：{ date, treeId, name, zone, tags, note }；舊紀錄沒有 tags 就不畫 tag 區
  * withNote：true 才畫短語
  */
-export function drawCard(canvas, entry, withNote) {
+export async function drawCard(canvas, entry, withNote) {
+  const layers = await treeLayers(entry);
   canvas.width = S.width;
   canvas.height = S.height;
   const ctx = canvas.getContext('2d');
   const cx = S.width / 2;
   ctx.clearRect(0, 0, S.width, S.height);
-
   ctx.fillStyle = S.bg;
   ctx.fillRect(0, 0, S.width, S.height);
-  ctx.strokeStyle = S.frameColor;
-  ctx.lineWidth = S.frameWidth;
-  roundedRect(ctx, S.frameInset, S.frameInset, S.width - S.frameInset * 2, S.height - S.frameInset * 2, S.frameRadius);
-  ctx.stroke();
+  await drawFrame(ctx);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const text = (spec, str, y) => {
-    setFont(ctx, spec);
-    ctx.fillStyle = spec.color;
-    ctx.fillText(str, cx, y);
-  };
-
-  text(S.title, END_TEXT.title, S.title.y);
-  text(S.subtitle, END_TEXT.subtitle, S.subtitle.y);
 
   // 樹名太長時縮小字級以放進 maxWidth
   const name = entry.name ?? '';
@@ -145,18 +231,54 @@ export function drawCard(canvas, entry, withNote) {
   setFont(ctx, nameSpec);
   const nameW = ctx.measureText(name).width;
   if (nameW > nameSpec.maxWidth) nameSpec.size = Math.floor(nameSpec.size * nameSpec.maxWidth / nameW);
-  text(nameSpec, name, S.treeName.y);
 
-  if (entry.zone) text(S.zone, entry.zone, S.zone.y);
-  text(S.date, cardDate(entry.date), S.date.y);
-
-  let bottom = S.date.y + S.date.size / 2; // 目前內容的下緣
+  // 先量文字區總高，再由下往上排：樹形圖拿剩下的上半部
   const tags = Array.isArray(entry.tags) ? entry.tags : [];
-  if (tags.length) {
-    const rows = layoutTags(ctx, tags);
-    let y = S.tags.startY;
+  const tagRows = tags.length ? layoutTags(ctx, tags) : [];
+  const tagsH = tagRows.length ? S.tags.gapAbove + tagRows.length * S.tags.height + (tagRows.length - 1) * S.tags.gapY : 0;
+  let noteLines = [];
+  const note = withNote ? (entry.note ?? '').trim() : '';
+  if (note) {
+    setFont(ctx, S.note);
+    noteLines = wrapText(ctx, note, S.note.maxWidth, S.note.maxLines);
+  }
+  const noteH = noteLines.length ? S.note.gapAbove + noteLines.length * S.note.lineHeight : 0;
+  const zoneH = entry.zone ? S.zone.lineHeight : 0;
+  const textH = S.title.lineHeight + S.subtitle.lineHeight + S.treeName.gapAbove + S.treeName.lineHeight
+    + zoneH + S.date.lineHeight + tagsH + noteH;
+  const textTop = S.textBottom - textH;
+
+  // 上半：樹形圖置中、等比縮放（contain），底部貼著文字區上方
+  const areaTop = S.tree.top;
+  const areaH = Math.max(S.tree.minH, Math.min(S.tree.maxH, textTop - S.tree.gapBelow - areaTop));
+  if (layers.length) {
+    const base = layers[0];
+    const scale = Math.min(areaH / base.naturalHeight, (S.width - S.frame.inset * 2 - S.frame.width * 2) / base.naturalWidth);
+    const w = base.naturalWidth * scale;
+    const h = base.naturalHeight * scale;
+    const top = Math.max(areaTop, textTop - S.tree.gapBelow - h);
+    layers.forEach((img) => ctx.drawImage(img, cx - w / 2, top, w, h)); // 貓咪圖與樹形同座標，直接疊
+  }
+
+  // 下半：由上往下排
+  let y = textTop;
+  const line = (spec, str, lineHeight) => {
+    setFont(ctx, spec);
+    ctx.fillStyle = spec.color;
+    ctx.fillText(str, cx, y + lineHeight / 2);
+    y += lineHeight;
+  };
+  line(S.title, END_TEXT.title, S.title.lineHeight);
+  line(S.subtitle, END_TEXT.subtitle, S.subtitle.lineHeight);
+  y += S.treeName.gapAbove;
+  line(nameSpec, name, S.treeName.lineHeight);
+  if (entry.zone) line(S.zone, entry.zone, S.zone.lineHeight);
+  line(S.date, cardDate(entry.date), S.date.lineHeight);
+
+  if (tagRows.length) {
+    y += S.tags.gapAbove;
     setFont(ctx, S.tags);
-    rows.forEach((row) => {
+    tagRows.forEach((row) => {
       let x = cx - row.w / 2;
       row.items.forEach((item) => {
         ctx.fillStyle = S.tags.bg;
@@ -168,22 +290,24 @@ export function drawCard(canvas, entry, withNote) {
       });
       y += S.tags.height + S.tags.gapY;
     });
-    bottom = y - S.tags.gapY;
+    y -= S.tags.gapY;
   }
 
-  const note = withNote ? (entry.note ?? '').trim() : '';
-  if (note) {
+  if (noteLines.length) {
+    y += S.note.gapAbove;
     setFont(ctx, S.note);
     ctx.fillStyle = S.note.color;
-    const lines = wrapText(ctx, note, S.note.maxWidth, S.note.maxLines);
-    let y = bottom + S.note.gapAfterTags + S.note.lineHeight / 2;
-    lines.forEach((line) => {
-      ctx.fillText(line, cx, y);
+    noteLines.forEach((l) => {
+      ctx.fillText(l, cx, y + S.note.lineHeight / 2);
       y += S.note.lineHeight;
     });
   }
 
-  text(S.url, SITE_URL, S.url.y);
+  setFont(ctx, S.url);
+  ctx.fillStyle = S.url.color;
+  ctx.fillText(SITE_URL, cx, S.url.y);
+
+  await drawPaper(ctx);
 }
 
 function canvasToBlob(canvas) {
@@ -245,10 +369,16 @@ export function createSharePanel({ closeLabel, onClose }) {
     file = null;
     btnShare.disabled = true;
     btnShare.textContent = SHARE_TEXT.preparing;
-    // 先等字型，再同步畫圖；之後按分享時就不用再等
+    // 先等字型，再畫圖；之後按分享時就不用再等
     try { await document.fonts.ready; } catch { /* 不支援就直接畫 */ }
     if (mine !== token) return;
-    drawCard(canvas, entry, noteCheck.checked);
+    // 畫在暫時的 canvas 上，畫完才換到畫面上，避免預覽閃一下空白
+    const work = document.createElement('canvas');
+    await drawCard(work, entry, noteCheck.checked);
+    if (mine !== token) return;
+    canvas.width = work.width;
+    canvas.height = work.height;
+    canvas.getContext('2d').drawImage(work, 0, 0);
     const blob = await canvasToBlob(canvas);
     if (mine !== token || !blob) return;
     file = new File([blob], SHARE_TEXT.fileName(entry), { type: 'image/png' });

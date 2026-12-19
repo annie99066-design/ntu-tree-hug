@@ -267,6 +267,11 @@ export function hasTree(id) {
   return trees.some((t) => t.id === id);
 }
 
+// 依 treeId 取得 trees.json 的一筆（分享圖卡要畫樹形圖）；找不到回傳 undefined
+export function getTree(id) {
+  return trees.find((t) => t.id === id);
+}
+
 // 地圖移到這棵樹並放大，顯示推薦圖標；有目前位置才顯示距離（F10 日記點一筆時呼叫）
 export function focusTree(id) {
   const tree = trees.find((t) => t.id === id);
