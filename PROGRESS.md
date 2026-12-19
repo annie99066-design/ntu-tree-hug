@@ -116,7 +116,7 @@
      - 開啟網頁進地圖時（main.js）補送佇列；送出逾時但伺服器其實已寫入時，補送可能重複算一次（SPEC 不做防灌票，先接受）
      - S8 佔用 S5／S6／S7 那一筆瀏覽紀錄（state.screen='end'），送出後才退回地圖；breath.js 的 closeBreath 不再自己退
      - tag 存的時候不含 #，顯示時加（content.js 的 tagLabel）
-- 待做（F11 分享圖卡，12/19）：圖卡上的樹形要疊貓咪圖，闊葉（粗）疊 assets/trees/tree-broadleaf-thick-cat.png、闊葉（細）疊 tree-broadleaf-thin-cat.png（1080×1440，和樹形同座標，直接疊）；棕櫚疊 tree-palm-cat.png；榕樹類、針葉尚無貓咪圖，不疊。S5 資訊畫面不疊，詳見 SPEC 樹形一節
+- 待做（F11 分享圖卡，12/19）：圖卡上的樹形要疊貓咪圖，闊葉（粗）疊 assets/trees/tree-broadleaf-thick-cat.png、闊葉（細）疊 tree-broadleaf-thin-cat.png（1080×1440，和樹形同座標，直接疊）；棕櫚疊 tree-palm-cat.png（不分粗細）；針葉疊 tree-conifer-cat.png（粗細共用，沒有 thin／thick）；榕樹類尚無貓咪圖，不疊。S5 資訊畫面不疊，詳見 SPEC 樹形一節
 - 提醒：F1–F10 完成後、跑測試情境之前，提醒使用者做「統一美編」（見 12/19–12/21 待辦；含地圖底圖顏色用 ?layout 在 iPhone 上調）
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」
