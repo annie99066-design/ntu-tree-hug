@@ -68,6 +68,16 @@
   - Puck：標題 touch-action: manipulation，puck.js 在 touchend 計次並 preventDefault（擋雙擊放大），電腦照舊 click
   - 注意：換一棵 bh 31 有 013 框，圖示 20px 可能貼到框線；若太擠用 ?layout 把 next 高度調到約 40
   - 下一步：第二輪修改計畫「指令 2」
+- 12/19：第二輪修改 指令 2 其他畫面完成（待手機測試；7 次 commit，依據 private/第二輪修改計畫.md）
+  - S5：擁抱鈕改 left 50%／bottom 16%（style.css .btn-hug）；FRAME_DEFAULTS.hug 的 dx／dy 已清掉（使用者同意）；下方 .tree-info 加進 panel 群組（013）；S5 的 tree-notes 全部保留
+  - S6：.hug-top／.hug-bottom 改 absolute 漂浮、frames.js 新群組 hugPanels（013、w 12）；.hug-middle 改滿版加上下 padding，.hug-stage 寬度改 min(100cqw, 100cqh×1080/1987)（contain），--hug-stage-scale 1、位移 0；--hug-bottom-h 128px（固定，內容在面板內捲動）、--hug-float-gap 10px；hug-notes 已從 index.html 與 hug.js 移除（S5 已顯示）。注意：結束鈕 top -12px 對應 013 框寬 12
+  - 新增 js/tree-shape.js（樹種→樹形、合抱人數、imageFor、catImageFor，從 hug.js 抽出）；map.js 新增 getTree(id)
+  - 分享圖卡（card.js 重寫）：drawCard 改 async；樹形圖置中在上半（高度隨文字區變動，minH 380／maxH 660），文字由下往上量好再由上往下畫；013 框用 canvas 9 切片畫、紙紋 multiply；數值在 CARD_STYLE。用 tree 的 id 查 getTree，找不到樹（極少）就只畫文字；合抱人數用目前臂展
+  - Puck：puck.js 加 FAIRY_SVG；手繪檔放 assets/icons/fairy.png 後把 FAIRY_DRAWN 改 true
+  - 選單：#menu-guide／#menu-armspan 在 .menu-actions，frames.js 新群組 menuActions（009）；「關於」單獨一行小字
+  - S2：拿掉「紀錄放哪？」圖示；新增 data-page="trees" 一頁（content.js GUIDE_TEXT.mapTrees）；樹圖用 img 疊放，夜晚套 --night-img-filter
+  - 圖示：返回（S5、S6、日記、關於、S2 返回）改 Arrow_Left_01 只留圖示（aria-label）；S8 送出 Seal；擁抱／調息「結束」Tick_01＋文字；分享 PaperPlane 原本就有
+  - 沒有開瀏覽器測試（依 AGENTS.md）；請在手機看 S6 版面與圖卡，數值不對再用 ?layout 或 CARD_STYLE 調
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
