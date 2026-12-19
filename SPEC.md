@@ -274,6 +274,7 @@ Demo 區域合格標準：
     - 縮放 19：一般樹 38、推薦樹 112
     - 低級避雷、高級避雷、不推薦名單與鬍子標記同一般樹尺寸；點擊範圍涵蓋整棵樹；距離文字跟著推薦樹大小往下移
   - 樹共 880 棵：畫在 Leaflet 的 canvas 上，不為每棵建網頁元素；每種圖每個尺寸依 devicePixelRatio 縮一次後重複使用
+- 網站圖標：assets/favicon/（貓耳樹，只留貓頭並裁成圓形（外面透明、圓內米色底 #E0DAD3；apple-touch-icon 為方形滿版，由 iOS 自己裁角）；favicon.ico、favicon-32.png、icon-192.png、apple-touch-icon.png 180×180、icon-512.png），index.html 的 head 引用
 - 樹形 7 張（資訊畫面 S5 用，1080×1440，樹幹置中、固定高度）：闊葉（細／粗）、榕樹類（細／粗）、針葉（細／粗）、棕櫚類（1 張，不分粗細）
   - 已完成（12/19）：闊葉（細）tree-broadleaf-thin.png、闊葉（粗）tree-broadleaf-thick.png 已換成手繪（樹幹中心在圖寬中央、樹幹底部在圖高約 93%）；棕櫚類 tree-palm.png 也已換成手繪（12/19；整棵樹與貓咪圖一起往左上移過，樹幹底部約在圖高 89%、圖寬 43%，不像其他樹形置中）；針葉（細／粗）tree-conifer-thin.png、tree-conifer-thick.png 也已手繪（12/19）；其餘 2 張（榕樹類細／粗）仍是 Claude Code 做的佔位圖；使用者以佔位圖為底手繪修改，用同檔名覆蓋，程式不用改
   - 分享頁面疊加圖（12/19）：assets/trees/tree-broadleaf-thick-cat.png（配粗）、tree-broadleaf-thin-cat.png（配細）；1080×1440 透明背景，和同檔名樹形同座標，直接疊在對應樹形上（貓咪坐在樹枝上）；針葉的疊加圖是 tree-conifer-cat.png（貓咪坐在樹尖，粗細共用一張，檔名沒有 thin／thick）；棕櫚類的疊加圖是 tree-palm-cat.png（貓咪抱著椰子在樹幹旁，不分粗細，同樣直接疊在 tree-palm.png 上）；目前闊葉（粗／細）、棕櫚、針葉有，榕樹類尚無
