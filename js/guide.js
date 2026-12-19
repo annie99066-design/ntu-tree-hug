@@ -253,7 +253,7 @@ GUIDE_TEXT.mapTrees.forEach(({ icons, text }) => {
   pic.className = 'guide-tree-pic';
   icons.forEach((name) => {
     const img = document.createElement('img');
-    img.src = `assets/trees/${name}.png`;
+    img.src = `assets/trees/${name}.webp`;
     img.alt = '';
     pic.append(img);
   });

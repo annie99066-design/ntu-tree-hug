@@ -27,10 +27,10 @@ export const GUIDE_TEXT = {
   page3Title: 'a tree hug？',
   // 四種抱法：目前用 CoMiGo 圖示（依主題染色）；之後有手繪檔，放進 assets/guide/ 並把 hand 改成 true 就改用手繪
   poses: [
-    { icon: 'Hand', src: 'assets/guide/pose-arms.png', hand: false, label: '張開雙臂' },
-    { icon: 'Pillow', src: 'assets/guide/pose-back.png', hand: false, label: '背靠著坐' },
-    { icon: 'Skill_16', src: 'assets/guide/pose-palm.png', hand: false, label: '手掌貼著樹皮' },
-    { icon: 'Eye_Open', src: 'assets/guide/pose-look.png', hand: false, label: '站在樹旁欣賞' },
+    { icon: 'Hand', src: 'assets/guide/pose-arms.webp', hand: false, label: '張開雙臂' },
+    { icon: 'Pillow', src: 'assets/guide/pose-back.webp', hand: false, label: '背靠著坐' },
+    { icon: 'Skill_16', src: 'assets/guide/pose-palm.webp', hand: false, label: '手掌貼著樹皮' },
+    { icon: 'Eye_Open', src: 'assets/guide/pose-look.webp', hand: false, label: '站在樹旁欣賞' },
   ],
   page3Foot: '輕輕的，不搖、不爬就好。',
   // 「地圖上的樹」頁（Puck 頁前面）：icons＝疊在一起的樹圖（assets/trees/ 檔名，不含 .png）；一般樹加上鬍子／愛心疊圖

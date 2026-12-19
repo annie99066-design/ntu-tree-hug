@@ -7,7 +7,7 @@ const SHAPE_SPECIES = {
   palm: ['蒲葵', '薩里巴斯蒲葵', '臺灣海棗', '岩海棗', '叢立孔雀椰子', '旅人蕉', '大王椰子', '亞歷山大椰子', '公主椰子'],
 };
 const IMAGE_DIR = 'assets/trees/';
-const IMAGE_EXT = '.png'; // 之後轉成 WebP 時改這裡
+const IMAGE_EXT = '.webp'; // 圖片格式（由 npm run images 轉出）
 
 export function shapeOf(name) {
   return Object.keys(SHAPE_SPECIES).find((k) => SHAPE_SPECIES[k].includes(name)) ?? 'broadleaf';

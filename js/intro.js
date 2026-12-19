@@ -2,6 +2,7 @@
 // 點字幕進 S2；之後從 S2／S3 回到房間時，用 prepareIntroIdle()＋fadeInIntroTodo() 接著播停留循環、淡入今日事項
 import { INTRO_TEXT } from './content.js';
 import { unlockAudio } from './breath.js';
+import { applyCrop } from './crop.js';
 
 // ===== 可調整的數值 =====
 const START_HOLD_MS = 1000; // 開頭先停在房間＋坐姿第 1 格多久，再開始坐姿循環與葉子飄落
@@ -13,10 +14,10 @@ const HOLD_MS = 2000;       // 葉子停留循環播多久後淡入文字
 const TEXT_FADE_MS = 1200;  // 文字淡入時間；淡入完成後才接受點擊
 
 const pad = (n) => String(n).padStart(2, '0');
-const ROOM = 'assets/intro/room.png';
-const SIT_FRAMES = [1, 2, 3].map((n) => `assets/intro/sit-${pad(n)}.png`);
-const LEAF_FRAMES = Array.from({ length: 12 }, (_, i) => `assets/intro/leaf-${pad(i + 1)}.png`);
-const IDLE_FRAMES = [1, 2, 3].map((n) => `assets/intro/leaf-idle-${pad(n)}.png`);
+const ROOM = 'assets/intro/room.webp';
+const SIT_FRAMES = [1, 2, 3].map((n) => `assets/intro/sit-${pad(n)}.webp`);
+const LEAF_FRAMES = Array.from({ length: 12 }, (_, i) => `assets/intro/leaf-${pad(i + 1)}.webp`);
+const IDLE_FRAMES = [1, 2, 3].map((n) => `assets/intro/leaf-idle-${pad(n)}.webp`);
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,6 +26,7 @@ function makeLayer(parent, srcList) {
   return srcList.map((src) => {
     const img = document.createElement('img');
     img.src = src;
+    applyCrop(img, src); // 裁掉透明邊的圖放回原位
     img.alt = '';
     img.style.visibility = 'hidden';
     parent.appendChild(img);

@@ -9,7 +9,7 @@ const SPARK_COUNT = 26;  // 光點數量
 const TOUCH_CLICK_MS = 800; // 觸控後多久內的 click 視為同一下（不重複計次）
 // 小精靈：預設用下面程式畫的 SVG；有手繪檔 assets/icons/fairy.png 時把這個改成 true（不逐一探測檔案，避免 Console 出現 404 紅字）
 const FAIRY_DRAWN = false;
-const FAIRY_PNG = 'assets/icons/fairy.png';
+const FAIRY_PNG = 'assets/icons/fairy.webp';
 
 // 程式畫的小精靈：兩對翅膀＋身體剪影＋發光光點（顏色用 currentColor 與 CSS 光暈，白天夜晚都看得到）
 const FAIRY_SVG = '<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">'

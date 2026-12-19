@@ -1,10 +1,11 @@
 // 載入畫面與圖片預先載入（開場、擁抱共用）
 import { LOADING_TEXT } from './content.js';
+import { applyCrop } from './crop.js';
 
 // ===== 可調整的數值 =====
 // 載入畫面暫時沿用開場的房間背景與葉子停留循環（不放小人）
-const LOADING_ROOM = 'assets/intro/room.png';
-const LOADING_FRAMES = [1, 2, 3].map((n) => `assets/intro/leaf-idle-0${n}.png`);
+const LOADING_ROOM = 'assets/intro/room.webp';
+const LOADING_FRAMES = [1, 2, 3].map((n) => `assets/intro/leaf-idle-0${n}.webp`);
 const LOADING_FPS = 4;
 const LOAD_TIMEOUT_MS = 20000; // 最多等這麼久；網路很慢時不讓使用者卡在載入畫面
 
@@ -52,6 +53,13 @@ export function areLoaded(list) {
   return list.every((src) => loaded.has(src));
 }
 
+// 換葉子那一格（裁掉透明邊的圖放回原位）
+function setLeaf(src) {
+  const leaf = $('loading-leaf');
+  leaf.src = src;
+  applyCrop(leaf, src);
+}
+
 // 顯示載入畫面：房間與葉子圖載好前，先只有背景色與「載入中…」
 export function showLoading() {
   const box = $('loading');
@@ -59,10 +67,10 @@ export function showLoading() {
   if (frameTimer) return;
   [LOADING_ROOM, ...LOADING_FRAMES].forEach(loadImage);
   let index = 0;
-  $('loading-leaf').src = LOADING_FRAMES[0];
+  setLeaf(LOADING_FRAMES[0]);
   frameTimer = setInterval(() => {
     index = (index + 1) % LOADING_FRAMES.length;
-    $('loading-leaf').src = LOADING_FRAMES[index];
+    setLeaf(LOADING_FRAMES[index]);
   }, 1000 / LOADING_FPS);
 }
 

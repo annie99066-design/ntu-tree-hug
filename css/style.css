@@ -111,10 +111,11 @@
   color-scheme: dark;
 }
 
-/* ===== 中文字型：馬路口圓體 JP Regular（SIL OFL 1.1，約 7 MB；沒載完先用系統字型） ===== */
+/* ===== 中文字型：馬路口圓體 JP Regular（SIL OFL 1.1）子集化（只含網站用到的字，約 240 KB；npm run font 重產） ===== */
+/* 載入失敗或字不在子集裡時，依 font-family 順序退回系統字型 */
 @font-face {
   font-family: "MarukoGothicCJKjp";
-  src: url("https://cdn.jsdelivr.net/gh/max32002/maruko-gothic@1.015/webfont/CJK%20JP/MarukoGothicCJKjp-Regular.woff2") format("woff2");
+  src: url("../assets/fonts/maruko-subset.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
@@ -1164,6 +1165,7 @@ html[data-daytile="filter"] .basemap-tint {
 /* ===== 載入畫面（開場前、擁抱圖還沒載完時） ===== */
 /* 房間與葉子同一組縮放與位置：完整顯示（contain），上下補房間邊緣的顏色 */
 .loading-screen {
+  container-type: size; /* 讓裡面的 .intro-stage 能算出和開場一樣的大小 */
   position: absolute;
   inset: 0;
   z-index: 3000; /* 蓋過所有畫面 */

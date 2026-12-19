@@ -18,7 +18,7 @@ function applyIcon(el) {
   el.classList.add('has-icon');
   if (HAND_DRAWN.includes(name)) {
     el.classList.add('icon-hand');
-    el.style.setProperty('--icon', `url("${fullUrl(`${HAND_DIR}${name}.png`)}")`);
+    el.style.setProperty('--icon', `url("${fullUrl(`${HAND_DIR}${name}.webp`)}")`);
   } else {
     el.style.setProperty('--icon', `url("${fullUrl(`${SVG_DIR}${name}.svg`)}")`);
   }

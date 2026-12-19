@@ -9,3 +9,6 @@ node_modules/
 
 # 個人筆記與素材清單（只留在本機，不上傳）
 private/
+
+# 字型子集化下載的完整字型快取（約 7 MB，只供本機重跑）
+scripts/.cache/

@@ -37,10 +37,10 @@ const isDev = new URLSearchParams(location.search).has('dev');
 // 開場要用的圖（SPEC F1）：全部載完才開始播放開場
 const pad = (n) => String(n).padStart(2, '0');
 const INTRO_IMAGES = [
-  'assets/intro/room.png',
-  ...[1, 2, 3].map((n) => `assets/intro/sit-${pad(n)}.png`),
-  ...Array.from({ length: 12 }, (_, i) => `assets/intro/leaf-${pad(i + 1)}.png`),
-  ...[1, 2, 3].map((n) => `assets/intro/leaf-idle-${pad(n)}.png`),
+  'assets/intro/room.webp',
+  ...[1, 2, 3].map((n) => `assets/intro/sit-${pad(n)}.webp`),
+  ...Array.from({ length: 12 }, (_, i) => `assets/intro/leaf-${pad(i + 1)}.webp`),
+  ...[1, 2, 3].map((n) => `assets/intro/leaf-idle-${pad(n)}.webp`),
 ];
 
 function showScreen(id) {

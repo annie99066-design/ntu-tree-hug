@@ -176,8 +176,8 @@ export async function initFrames() {
   applyStyles(); // 先套位移（框的圖載好前不會出現框）
   await Promise.all(FRAME_IDS.map(async (id) => {
     const [panel, border] = await Promise.all([
-      loadImage(`${DIR}Panel/panel-${id}.png`),
-      loadImage(`${DIR}Border/panel-border-${id}.png`),
+      loadImage(`${DIR}Panel/panel-${id}.webp`),
+      loadImage(`${DIR}Border/panel-border-${id}.webp`),
     ]);
     images[id] = { panel, border };
   }));

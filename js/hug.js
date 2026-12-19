@@ -13,9 +13,9 @@ const HUG_SPEED = {
   loopFps: 4,   // 小人 hug-06～08 循環到按「結束」
 };
 const HUG_FRAMES = {
-  tree: ['tree-hug-01', 'tree-hug-02'].map((n) => `assets/trees/${n}.png`),
-  intro: ['01', '02', '03', '04', '05'].map((n) => `assets/character/hug-${n}.png`),
-  loop: ['06', '07', '08'].map((n) => `assets/character/hug-${n}.png`),
+  tree: ['tree-hug-01', 'tree-hug-02'].map((n) => `assets/trees/${n}.webp`),
+  intro: ['01', '02', '03', '04', '05'].map((n) => `assets/character/hug-${n}.webp`),
+  loop: ['06', '07', '08'].map((n) => `assets/character/hug-${n}.webp`),
 };
 
 const isDev = new URLSearchParams(location.search).has('dev');

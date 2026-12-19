@@ -1,0 +1,13 @@
+{
+  "name": "free-hug-tree-hug",
+  "private": true,
+  "scripts": {
+    "images": "node scripts/optimize-images.mjs",
+    "font": "node scripts/subset-font.mjs",
+    "optimize": "npm run images && npm run font"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6",
+    "subset-font": "^2.10.0"
+  }
+}

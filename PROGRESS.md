@@ -343,3 +343,4 @@
 - 熱鬧與安靜難以客觀判斷：改由使用者標記人流熱點（點與線），程式依距離算隱蔽度初判，再由使用者勾選確認
 - 預覽頁下載的 zones.json 存在「下載」資料夾，重新整理後讀不到：需手動搬到 data/
 - 12/19 S4 獨處按鈕下方加「solo」說明文字（.solitude-wrap／.solitude-label，在按鈕外、不被框包住；文字寫在 index.html）
+- 12/19 上線前最佳化：圖片全改讀 .webp（原始 PNG 保留當原稿）；開場逐格圖裁掉透明邊（位移在 js/intro-crop.js，由 js/crop.js 放回原位）；中文字型改用子集（assets/fonts/maruko-subset.woff2，載入失敗退回系統字型）。換素材或新增文案後重跑：`npm install`（第一次）、`npm run images`（約 2.5 分鐘）、`npm run font`；兩者一起 `npm run optimize`。圖卡下載檔名仍是 .png。assets/guide/ 目前沒有圖，畫好後重跑 npm run images

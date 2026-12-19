@@ -42,7 +42,7 @@ const ZONE_STYLE = { color: '#6f9a63', weight: 1.5, opacity: 0.5, fillColor: '#b
 const ME_SIZE = 48;
 const ME_ICON = {
   className: 'me-marker',
-  html: '<img src="assets/character/me-01.png" alt=""><img src="assets/character/me-02.png" alt="">',
+  html: '<img src="assets/character/me-01.webp" alt=""><img src="assets/character/me-02.webp" alt="">',
   iconSize: [ME_SIZE, ME_SIZE],
   iconAnchor: [Math.round(ME_SIZE * 0.52), Math.round(ME_SIZE * 0.77)],
 };

@@ -62,7 +62,7 @@ export function dotStyle(category) {
 }
 
 const IMAGE_DIR = 'assets/trees/';
-const IMAGE_EXT = '.png'; // 之後轉成 WebP 時改這裡
+const IMAGE_EXT = '.webp'; // 圖片格式（由 npm run images 轉出）
 
 // anchor：定位點（樹幹底部）在圖中的比例；size：用 ICON_SIZES 的哪一欄
 const TRUNK = [0.49, 0.95];

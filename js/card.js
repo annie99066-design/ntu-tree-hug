@@ -152,8 +152,8 @@ function tinted(img, color) {
 async function drawFrame(ctx) {
   const f = S.frame;
   const [panel, border] = await Promise.all([
-    loadImg(`${FRAME_DIR}Panel/panel-${f.id}.png`),
-    loadImg(`${FRAME_DIR}Border/panel-border-${f.id}.png`),
+    loadImg(`${FRAME_DIR}Panel/panel-${f.id}.webp`),
+    loadImg(`${FRAME_DIR}Border/panel-border-${f.id}.webp`),
   ]);
   if (!panel || !border) return;
   const src = document.createElement('canvas');
