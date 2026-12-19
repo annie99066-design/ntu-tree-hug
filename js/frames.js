@@ -1,11 +1,11 @@
 // Kenney Fantasy UI Borders（CC0）邊框＋按鈕位置：每個按鈕（或一組按鈕）各自選框、框寬、位移、縮放
 // 做法：Panel（底色）＋Border（線）兩張圖在 canvas 上依主題染色、疊成一張，轉成 data URL 放進 CSS 變數；
 //       依下面 GROUPS 與目前設定產生一段樣式（<style id="frames-style">），用 border-image（9 切片）畫框，
-//       位移與縮放用獨立的 translate／scale 屬性（不蓋掉按鈕原本的 transform）
+//       位移用獨立的 translate 屬性（不蓋掉按鈕原本的 transform）
 // ?layout 的調整視窗可逐一切換、調整、直接拖曳按鈕；選定後把「複製」出來的設定貼回 FRAME_DEFAULTS
 
 /* ===== 設定（要調整只改這一區） ===== */
-// frame：'default'＝原樣（按鈕為紙片框、面板為無框）、'009'、'013'、'014'；w＝框寬 px；dx、dy＝位移 px；s＝縮放
+// frame：'default'＝原樣（按鈕為紙片框、面板為無框）、'009'、'013'、'014'；w＝框寬 px；dx、dy＝位移 px；bw、bh＝按鈕寬、高 px（0＝自動）；fs＝字級 px（0＝自動）
 // 只寫有改的欄位即可，例如 hug: { frame: '009', w: 14, dx: -6 }
 export const FRAME_DEFAULTS = {};
 
@@ -36,10 +36,10 @@ const images = {}; // id → { panel, border }
 const root = document.documentElement;
 const cssVar = (name) => getComputedStyle(root).getPropertyValue(name).trim();
 
-// 目前設定：每個群組 { frame, w, dx, dy, s }
+// 目前設定：每個群組 { frame, w, dx, dy, bw, bh, fs }
 const state = {};
 Object.entries(GROUPS).forEach(([name, g]) => {
-  state[name] = { frame: 'default', w: g.w, dx: 0, dy: 0, s: 1, ...(FRAME_DEFAULTS[name] || {}) };
+  state[name] = { frame: 'default', w: g.w, dx: 0, dy: 0, bw: 0, bh: 0, fs: 0, ...(FRAME_DEFAULTS[name] || {}) };
 });
 
 export const getGroupState = (name) => ({ ...state[name] });
@@ -48,7 +48,7 @@ export const getGroupState = (name) => ({ ...state[name] });
 export function exportChanges() {
   const out = {};
   Object.entries(state).forEach(([name, st]) => {
-    const base = { frame: 'default', w: GROUPS[name].w, dx: 0, dy: 0, s: 1 };
+    const base = { frame: 'default', w: GROUPS[name].w, dx: 0, dy: 0, bw: 0, bh: 0, fs: 0 };
     const diff = {};
     Object.keys(base).forEach((k) => { if (st[k] !== base[k]) diff[k] = st[k]; });
     if (Object.keys(diff).length) out[name] = diff;
@@ -78,9 +78,17 @@ function groupCss(name) {
     }
     if (name === 'sounds') css.push('html .menu-toggle[aria-pressed="true"] { font-weight: 700; }');
   }
-  if (g.kind !== 'panel' && (st.dx || st.dy || st.s !== 1)) {
-    css.push(`${S} {\n  translate: ${st.dx}px ${st.dy}px;\n  scale: ${st.s};\n}`);
-    css.push(`${prefix(g.sel).map((s) => `${s}:active`).join(',\n')} { translate: ${st.dx}px ${st.dy + 1}px; }`);
+  // 寬、高、字級：0＝維持原本（自動）；設了高就不再用最小高度；設了寬就不再被排版拉伸
+  if (g.kind !== 'panel' && (st.bw || st.bh || st.fs)) {
+    const size = [];
+    if (st.bw) size.push(`width: ${st.bw}px !important;\n  min-width: 0 !important;\n  flex: none !important;`);
+    if (st.bh) size.push(`height: ${st.bh}px !important;\n  min-height: 0 !important;`);
+    if (st.fs) size.push(`font-size: ${st.fs}px !important;`);
+    css.push(`${S} {\n  ${size.join('\n  ')}\n}`);
+  }
+  if (g.kind !== 'panel' && (st.dx || st.dy)) {
+    css.push(`${S} {\n  translate: ${st.dx}px ${st.dy}px;\n}`);
+    css.push(`${prefix(g.sel).map((x) => `${x}:active`).join(',\n')} { translate: ${st.dx}px ${st.dy + 1}px; }`);
   }
   return css.join('\n');
 }

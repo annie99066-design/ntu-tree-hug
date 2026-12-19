@@ -401,7 +401,9 @@ export function initNightPanel() {
         <label>框寬<span id="fv-w"></span><input type="range" id="f-w" min="4" max="30" step="1"></label>
         <label>左右位移<span id="fv-dx"></span><input type="range" id="f-dx" min="-150" max="150" step="1"></label>
         <label>上下位移<span id="fv-dy"></span><input type="range" id="f-dy" min="-150" max="150" step="1"></label>
-        <label>縮放<span id="fv-s"></span><input type="range" id="f-s" min="0.6" max="1.6" step="0.01"></label>
+        <label>按鈕寬（0＝自動）<span id="fv-bw"></span><input type="range" id="f-bw" min="0" max="320" step="1"></label>
+        <label>按鈕高（0＝自動）<span id="fv-bh"></span><input type="range" id="f-bh" min="0" max="140" step="1"></label>
+        <label>字級（0＝自動）<span id="fv-fs"></span><input type="range" id="f-fs" min="0" max="36" step="1"></label>
       </div>
       <div class="row-btns"><button type="button" data-act="drag">拖曳按鈕：關</button></div>
       <div class="sliders"></div>
@@ -471,7 +473,7 @@ export function initNightPanel() {
   // ----- 邊框與按鈕位置 -----
   const groupSelect = panel.querySelector('#frame-group');
   const choicesBox = panel.querySelector('#frame-choices');
-  const fInputs = { w: panel.querySelector('#f-w'), dx: panel.querySelector('#f-dx'), dy: panel.querySelector('#f-dy'), s: panel.querySelector('#f-s') };
+  const fInputs = { w: panel.querySelector('#f-w'), dx: panel.querySelector('#f-dx'), dy: panel.querySelector('#f-dy'), bw: panel.querySelector('#f-bw'), bh: panel.querySelector('#f-bh'), fs: panel.querySelector('#f-fs') };
   let current = Object.keys(GROUPS)[0];
   Object.entries(GROUPS).forEach(([name, g]) => groupSelect.append(new Option(g.label, name)));
   FRAME_CHOICES.forEach((id) => {
