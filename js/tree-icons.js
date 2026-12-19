@@ -77,8 +77,10 @@ const ICONS = {
   heart:     { file: 'tree-footprint', anchor: TRUNK,        opacity: 1,   size: 'normal' },
 };
 
-// 點擊範圍（圖寬高的比例）：涵蓋整棵樹，不含左右透明邊
-const HIT_BOX = { left: 0.2, right: 0.8, top: 0.02, bottom: 1 };
+// 點擊範圍（圖寬高的比例）：涵蓋整棵樹，不含左右透明邊（推薦樹的 DOM 圖示也用這個範圍）
+export const HIT_BOX = { left: 0.2, right: 0.8, top: 0.02, bottom: 1 };
+// 推薦樹圖示改由 map.js 用 DOM 圖示（L.marker）顯示，定位點與檔案從這裡取
+export const RECOMMEND_ICON = { src: IMAGE_DIR + ICONS.recommend.file + IMAGE_EXT, anchor: ICONS.recommend.anchor };
 
 /* ===== 圖片載入與快取 ===== */
 const images = {};
@@ -199,9 +201,14 @@ function heartDotSprite() {
 }
 
 /* ===== 樹點圖層 ===== */
-// options.look = { icon: 'normal'|'low'|'high'|'recommend', beard: boolean, heart: boolean }
+// options.look = { icon: 'normal'|'low'|'high'|'recommend'|'none', beard: boolean, heart: boolean }
+// icon 'none'：不畫在 canvas、也不接受點擊（推薦中的樹改用 DOM 圖示，避免縮放時殘留舊大小）
 // 縮放 16 或圖片沒載到時，照一般 circleMarker 畫圓點；縮放 16 的足跡只畫小愛心（愛心圖沒載到時為粉色圓點）
 export const TreeMarker = L.CircleMarker.extend({
+  _isHidden() {
+    return this.options.look.icon === 'none';
+  },
+
   // 圖示在畫布上的左上角與邊長；畫圓點時回傳 null
   // heartOnly：縮放 16 的足跡，只畫小愛心（中心對準樹的位置）
   _iconRect() {
@@ -220,6 +227,10 @@ export const TreeMarker = L.CircleMarker.extend({
 
   // Leaflet 用這個範圍決定要重畫哪一塊
   _updateBounds() {
+    if (this._isHidden()) {
+      this._pxBounds = L.bounds(this._point, this._point);
+      return;
+    }
     const r = this._iconRect();
     if (!r) {
       L.CircleMarker.prototype._updateBounds.call(this);
@@ -229,6 +240,7 @@ export const TreeMarker = L.CircleMarker.extend({
   },
 
   _updatePath() {
+    if (this._isHidden()) return;
     const r = this._iconRect();
     if (!r) {
       this._renderer._updateCircle(this);
@@ -255,6 +267,7 @@ export const TreeMarker = L.CircleMarker.extend({
   },
 
   _containsPoint(p) {
+    if (this._isHidden()) return false;
     const r = this._iconRect();
     if (!r) return L.CircleMarker.prototype._containsPoint.call(this, p);
     const t = this._clickTolerance();

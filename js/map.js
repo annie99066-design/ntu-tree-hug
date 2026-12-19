@@ -4,7 +4,7 @@ import { getFootprints, getArmSpan, setArmSpan, normalizeArmSpan } from './stora
 import { recommendTree, nextTree, getRanking, distanceM } from './recommend.js';
 import { openTreeScreen } from './hug.js';
 import { CARTO_API_KEY } from './config.js';
-import { TreeMarker, loadTreeIcons, iconSize, dotStyle, clearIconCache } from './tree-icons.js';
+import { TreeMarker, loadTreeIcons, iconSize, dotStyle, clearIconCache, HIT_BOX, RECOMMEND_ICON } from './tree-icons.js';
 import { isNight } from './theme.js';
 import { initClouds } from './clouds.js';
 
@@ -31,9 +31,8 @@ const BASEMAP = {
 // 足跡圓點（愛心圖沒載到時才用）：粉色，取愛心的顏色
 const FOOTPRINT_STYLE = { radius: 6, stroke: true, fillColor: '#de8eaa', fillOpacity: 0.9, color: '#b8668a', weight: 1.5, opacity: 1 };
 
-// 推薦樹正下方的距離文字（樣式在 style.css 的 .recommend-distance）
-// iconAnchor 的 y 為負值＝往下移；定位點在樹幹底部，位移量跟著推薦圖示大小
-const RECOMMEND_DISTANCE = { className: 'recommend-distance', iconSize: [0, 0] };
+// 推薦樹：DOM 圖示（L.marker），和「我」的小人相同做法；大小照 tree-icons.js 的 ICON_SIZES.recommend
+// 距離文字放在同一個圖示裡、定位點（樹幹底部）正下方，位移量跟著推薦圖示大小（樣式在 style.css 的 .recommend-*）
 const distanceOffset = (size) => Math.round(2 + size * 0.02);
 
 // 區域外框樣式
@@ -87,10 +86,11 @@ let recommendedId = null;
 let userLatLng = null;
 let userMarker = null;
 let tapMode = false;
-let distanceMarker = null;
+let recommendMarker = null; // 推薦樹的 DOM 圖示（含距離文字；夜晚微光由 CSS 加在圖上）
+let shownTree = null;
+let recommendDistance = null; // 公尺（已取整）；null＝不顯示距離
 let baseLayer = null;
 let tintBox = null;      // 夜晚疊色方塊（跟著畫面，不跟著地圖移動）
-let glowMarker = null;   // 夜晚推薦樹微光
 let nightTipShown = false; // 每次開啟網頁只出現一次
 let fireflies = [];        // 目前畫面上的螢火蟲 { ll: 經緯度, el: 元素 }
 let fireflyZoomFrom = null; // 縮放開始時的畫面範圍（縮小後用來補邊緣）
@@ -150,7 +150,7 @@ export async function initMap() {
   setupControls(zoneData.landmarks);
 
   map.on('click', onMapClick);
-  map.on('zoomend', placeDistance);
+  map.on('zoomend', placeRecommend);
   setupNight();
   initClouds(map, $('clouds'), zoneData.zones); // 白天雲朵與影子（夜晚由 CSS 隱藏）
   startGps();
@@ -199,9 +199,9 @@ function lookForTree(tree) {
   const category = tree.recommendable === false || tree.hazard === 'high' ? 'high'
     : tree.hazard === 'low' ? 'low' : 'normal';
   const footprint = footprints.has(tree.id);
-  // 推薦中的樹維持推薦圖示；其他樹用分類樹圖，老樹疊鬍子、抱過的疊愛心
-  const icon = tree.id === recommendedId ? 'recommend' : category;
-  const overlay = icon !== 'recommend';
+  // 推薦中的樹不畫在 canvas（改用 DOM 圖示 recommendMarker）；其他樹用分類樹圖，老樹疊鬍子、抱過的疊愛心
+  const icon = tree.id === recommendedId ? 'none' : category;
+  const overlay = icon !== 'none';
 
   return {
     look: { icon, beard: Boolean(tree.protected) && overlay, heart: footprint && overlay },
@@ -210,7 +210,7 @@ function lookForTree(tree) {
 }
 
 function addTrees() {
-  // 疊放順序依緯度：由北往南畫，越南邊的樹越在上層；推薦樹永遠最上層（「我」是 DOM 圖層，本來就在樹上面）
+  // 疊放順序依緯度：由北往南畫，越南邊的樹越在上層；推薦樹與「我」是 DOM 圖層，本來就在樹上面
   northToSouth = [...trees].sort((a, b) => b.lat - a.lat);
   northToSouth.forEach((tree) => {
     const { look, circle } = lookForTree(tree);
@@ -224,10 +224,9 @@ function addTrees() {
   });
 }
 
-// 推薦樹換了：整批依緯度重排，再把推薦樹放到最上面（不然上一棵推薦樹會一直留在上層）
+// 推薦樹換了：整批依緯度重排（推薦樹是 DOM 圖示，不用另外放到最上面）
 function sortTreeLayers() {
   northToSouth.forEach((t) => markerById.get(t.id)?.bringToFront());
-  if (recommendedId) markerById.get(recommendedId)?.bringToFront();
 }
 
 function refreshTreeStyle(id) {
@@ -250,26 +249,16 @@ export function highlightRecommended(tree, distanceM, options = {}) {
   const prevId = recommendedId;
   recommendedId = tree ? tree.id : null;
   if (prevId) refreshTreeStyle(prevId);
-  if (!tree) {
-    distanceMarker?.remove();
-    distanceMarker = null;
-    sortTreeLayers();
-    placeGlow();
-    return;
-  }
-  refreshTreeStyle(tree.id);
+  shownTree = tree || null;
+  recommendDistance = tree && distanceM != null ? roundDistance(distanceM) : null;
+  if (tree) refreshTreeStyle(tree.id);
   sortTreeLayers();
-  placeGlow();
+  placeRecommend();
+  if (!tree) return;
   if (options.zoom) {
     map.setView([tree.lat, tree.lng], Math.min(MAP_LIMITS.maxZoom, Math.max(map.getZoom(), FOCUS_ZOOM)));
   } else {
     map.panTo([tree.lat, tree.lng]);
-  }
-  if (distanceM == null) {
-    distanceMarker?.remove();
-    distanceMarker = null;
-  } else {
-    showDistance(tree, distanceM);
   }
 }
 
@@ -287,26 +276,34 @@ export function focusTree(id) {
   return true;
 }
 
-function showDistance(tree, distanceM) {
-  const html = `<span>${MAP_TEXT.distance(roundDistance(distanceM))}</span>`;
-  if (!distanceMarker) {
-    distanceMarker = L.marker([tree.lat, tree.lng], { interactive: false, keyboard: false });
+// 推薦樹的 DOM 圖示：樹圖＋點擊範圍（只有樹本身，HIT_BOX）＋距離文字；縮放結束時依 ICON_SIZES 換尺寸
+function placeRecommend() {
+  if (!shownTree) {
+    recommendMarker?.remove();
+    recommendMarker = null;
+    return;
   }
-  distanceMarker.setLatLng([tree.lat, tree.lng]);
-  distanceMarker.options.distanceHtml = html;
-  placeDistance();
-  distanceMarker.addTo(map);
-}
-
-// 距離文字放在定位點下方；縮放改變時重算位移
-function placeDistance() {
-  if (!distanceMarker) return;
-  const offset = distanceOffset(iconSize(map.getZoom(), 'recommend'));
-  distanceMarker.setIcon(L.divIcon({
-    ...RECOMMEND_DISTANCE,
-    iconAnchor: [0, -offset],
-    html: distanceMarker.options.distanceHtml,
-  }));
+  const size = iconSize(map.getZoom(), 'recommend');
+  const ax = Math.round(size * RECOMMEND_ICON.anchor[0]);
+  const ay = Math.round(size * RECOMMEND_ICON.anchor[1]);
+  const pct = (v) => `${(v * 100).toFixed(1)}%`;
+  const hit = `left:${pct(HIT_BOX.left)};width:${pct(HIT_BOX.right - HIT_BOX.left)};top:${pct(HIT_BOX.top)};height:${pct(HIT_BOX.bottom - HIT_BOX.top)}`;
+  const distance = recommendDistance == null ? ''
+    : `<span class="recommend-distance" style="left:${ax}px;top:${ay + distanceOffset(size)}px">${MAP_TEXT.distance(recommendDistance)}</span>`;
+  const icon = L.divIcon({
+    className: 'recommend-marker',
+    html: `<img src="${RECOMMEND_ICON.src}" alt=""><span class="recommend-hit" style="${hit}"></span>${distance}`,
+    iconSize: [size, size],
+    iconAnchor: [ax, ay],
+  });
+  const latlng = [shownTree.lat, shownTree.lng];
+  if (!recommendMarker) {
+    recommendMarker = L.marker(latlng, { icon, keyboard: false, bubblingMouseEvents: false }).addTo(map);
+    recommendMarker.on('click', () => { if (shownTree) onTreeSelected(shownTree); });
+  } else {
+    recommendMarker.setLatLng(latlng);
+    recommendMarker.setIcon(icon);
+  }
 }
 
 // 距離四捨五入到 10 m，最少顯示 10 m
@@ -324,7 +321,6 @@ function setupNight() {
   map.on('move zoomend viewreset resize', placeTint);
   placeTint();
 
-  map.on('zoomend', placeGlow);
   // 螢火蟲：拖動與雙指縮放時每一格更新位置；點兩下／按鈕縮放用動畫滑到目標位置
   map.on('move zoom resize', placeFireflies);
   map.on('zoomstart', () => { fireflyZoomFrom = map.getBounds(); });
@@ -348,29 +344,6 @@ function placeTint() {
   L.DomUtil.setPosition(tintBox, topLeft);
   tintBox.style.width = `${size.x * 2}px`;
   tintBox.style.height = `${size.y * 2}px`;
-}
-
-// 推薦樹上疊一張同樣的圖，用 CSS 做光暈來回（只在夜晚顯示）
-function placeGlow() {
-  const tree = recommendedId && trees.find((t) => t.id === recommendedId);
-  if (!tree) {
-    glowMarker?.remove();
-    glowMarker = null;
-    return;
-  }
-  const size = iconSize(map.getZoom(), 'recommend');
-  const icon = L.divIcon({
-    className: 'recommend-glow night-only',
-    html: '<img src="assets/trees/tree-recommend.png" alt="">',
-    iconSize: [size, size],
-    iconAnchor: [Math.round(size * 0.43), Math.round(size * 0.90)], // 和 tree-icons.js 的推薦圖定位點相同
-  });
-  if (!glowMarker) {
-    glowMarker = L.marker([tree.lat, tree.lng], { icon, interactive: false, keyboard: false, zIndexOffset: -1000 }).addTo(map);
-  } else {
-    glowMarker.setLatLng([tree.lat, tree.lng]);
-    glowMarker.setIcon(icon);
-  }
 }
 
 const rand = (a, b) => a + Math.random() * (b - a);

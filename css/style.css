@@ -274,13 +274,27 @@ html, body {
   pointer-events: none;
 }
 
-/* 推薦樹正下方的距離文字（位置偏移在 map.js 的 RECOMMEND_DISTANCE） */
-.recommend-distance {
+/* 推薦樹 DOM 圖示（map.js 的 placeRecommend）：外框不接受點擊，只有 .recommend-hit（樹本身）可以點 */
+.leaflet-marker-icon.recommend-marker {
   background: none;
   border: none;
+  pointer-events: none;
 }
-.recommend-distance span {
-  display: inline-block;
+.recommend-marker img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.recommend-hit {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+}
+/* 推薦樹正下方的距離文字（位置在 map.js 依圖示大小算好） */
+.recommend-distance {
+  position: absolute;
   transform: translateX(-50%);
   white-space: nowrap;
   padding: 1px 9px 2px;
@@ -559,15 +573,8 @@ html[data-daytile="filter"] .basemap-tint {
   to { transform: translate(var(--sx), var(--sy)); }
 }
 
-/* 夜晚推薦樹微光：map.js 在推薦樹上疊一張同樣的圖，光暈來回 */
-.recommend-glow {
-  background: none;
-  border: none;
-  pointer-events: none !important;
-}
-.recommend-glow img {
-  width: 100%;
-  height: 100%;
+/* 夜晚推薦樹微光：直接加在推薦樹的 DOM 圖示上，光暈來回 */
+[data-theme="night"] .recommend-marker img {
   animation: recommend-glow var(--glow-period) ease-in-out infinite;
 }
 @keyframes recommend-glow {
