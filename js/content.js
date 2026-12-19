@@ -39,7 +39,7 @@ export const GUIDE_TEXT = {
     { icons: ['tree-recommend'], text: '貓耳朵的樹，是為你挑的' },
     { icons: ['tree-normal'], text: '一般的樹，可以抱' },
     { icons: ['tree-low'], text: '有點小麻煩的樹（尖刺、蟲蟻），點開看提醒' },
-    { icons: ['tree-high'], text: '灰色的樹不能抱' },
+    { icons: ['tree-high'], text: '打叉叉的樹不能碰' },
     { icons: ['tree-normal', 'tree-protected'], text: '長鬍子的老樹，輕輕碰就好' },
     { icons: ['tree-normal', 'tree-footprint'], text: '有愛心的樹，是你抱過的' },
   ],
@@ -249,6 +249,6 @@ export const PUCK_TEXT = {
 
 // 夜晚進入地圖時的安全提醒（統一美編 A）
 export const NIGHT_TEXT = {
-  tip: '天黑了，注意腳下，挑有路燈的樹抱抱吧。',
+  tip: '天黑了，注意腳下，\n挑有路燈的樹抱抱吧。',
   tipEn: 'Mind your step in the dark.',
 };

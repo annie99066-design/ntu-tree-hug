@@ -150,6 +150,25 @@ function sourceImage(key) {
   return isNight() && NIGHT_TINTED.includes(key) ? nightImage(key) : images[key];
 }
 
+// 說明頁「地圖上的樹」用：回傳目前主題該顯示的圖網址；夜晚時一般／低級／高級樹用和地圖一樣的換色版（其他維持原圖）
+// file＝assets/trees/ 檔名（不含副檔名，例如 'tree-normal'）
+export async function guideIconSrc(file) {
+  const url = IMAGE_DIR + file + IMAGE_EXT;
+  const key = Object.keys(ICONS).find((k) => ICONS[k].file === file);
+  if (!isNight() || !NIGHT_TINTED.includes(key)) return url;
+  if (!images[key]) {
+    await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => { images[key] = img; resolve(); };
+      img.onerror = resolve;
+      img.src = url;
+    });
+  }
+  if (!images[key]) return url;
+  const canvas = nightImage(key);
+  return canvas.toDataURL ? canvas.toDataURL() : url;
+}
+
 // 載入全部圖示；載入失敗的那一種會改用圓點
 export function loadTreeIcons() {
   return Promise.all(Object.entries(ICONS).map(([key, icon]) => new Promise((resolve) => {

@@ -8,6 +8,7 @@
 import { GUIDE_TEXT, RECORDS_TEXT, ARMSPAN_TEXT } from './content.js';
 import { ARM_SPAN, getArmSpan, setArmSpan } from './storage.js';
 import { refreshRecommendation } from './map.js';
+import { guideIconSrc } from './tree-icons.js';
 
 // ===== 可調整的數值 =====
 const PAGE_FADE_MS = 700;    // 每頁淡入時間；淡入完成後才接受點擊
@@ -253,7 +254,7 @@ GUIDE_TEXT.mapTrees.forEach(({ icons, text }) => {
   pic.className = 'guide-tree-pic';
   icons.forEach((name) => {
     const img = document.createElement('img');
-    img.src = `assets/trees/${name}.webp`;
+    img.dataset.tree = name;
     img.alt = '';
     pic.append(img);
   });
@@ -262,6 +263,14 @@ GUIDE_TEXT.mapTrees.forEach(({ icons, text }) => {
   li.append(pic, label);
   $('guide-trees').append(li);
 });
+
+// 樹圖依主題換圖：夜晚用和地圖一樣的換色版；主題切換時重新換
+async function refreshGuideTrees() {
+  const imgs = [...$('guide-trees').querySelectorAll('img[data-tree]')];
+  await Promise.all(imgs.map(async (img) => { img.src = await guideIconSrc(img.dataset.tree); }));
+}
+refreshGuideTrees();
+window.addEventListener('themechange', refreshGuideTrees);
 
 $('records-title').textContent = RECORDS_TEXT.title;
 $('records-close').textContent = RECORDS_TEXT.close;
