@@ -1811,6 +1811,9 @@ html .recommend-row > #btn-next { padding: 0 12px !important; } /* 換一棵 bh 
   background: currentColor;
   transform: translateX(-50%) rotate(-45deg);
 }
+/* 重看說明、修改臂展：並排一列，各占一半（009 框由 frames.js 套上） */
+.menu-actions { display: flex; gap: 10px; }
+.menu-actions button { flex: 1; padding: 10px 6px; font-size: 15px; background: transparent; color: var(--btn-text); }
 .menu-links {
   display: flex;
   justify-content: center;

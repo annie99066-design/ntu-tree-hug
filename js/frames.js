@@ -22,6 +22,7 @@ export const FRAME_DEFAULTS = {
   share:     { frame: '009', bh: 60 },
   panel:     { frame: '013', w: 21 },
   hugPanels: { frame: '013', w: 12 }, // 12/19 第二輪新增：S6 上下漂浮面板
+  menuActions: { frame: '009', w: 12 }, // 12/19 第二輪新增：選單「重看說明」「修改臂展」
 };
 
 const DIR = 'assets/vendor/kenney-fantasy-ui-borders/PNG/Double/'; // Double＝96×96；9 切片寬約三分之一（32）
@@ -45,6 +46,7 @@ export const GROUPS = {
   submit:    { label: '送出（S8）', sel: '#btn-end-submit', kind: 'button', w: 16, minH: 56 },
   share:     { label: '分享', sel: '.share-btn-main', kind: 'button', w: 16, minH: 56 },
   panel:     { label: '面板（選單、地標清單、提示）', sel: '.menu-panel, .landmark-panel, .tile-error, .night-tip, .tree-info', kind: 'panel', w: 16, minH: 0 },
+  menuActions: { label: '重看說明、修改臂展（選單）', sel: '#menu-guide, #menu-armspan', kind: 'plain', w: 12, minH: 0 },
   hugPanels: { label: '上下漂浮面板（S6）', sel: '.hug-top, .hug-bottom', kind: 'panel', w: 12, minH: 0 },
 };
 
