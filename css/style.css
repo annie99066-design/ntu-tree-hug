@@ -1172,6 +1172,9 @@ html[data-daytile="filter"] .basemap-tint {
   background: var(--intro-bg);
 }
 .loading-screen[hidden] { display: none; }
+/* 剛開始的 1 秒：只顯示房間，葉子與文字先藏起來（時間在 loading.js 的 SHOW_DELAY_MS） */
+.loading-wait #loading-leaf,
+.loading-wait .loading-text { visibility: hidden; }
 .loading-screen img {
   position: absolute;
   inset: 0;

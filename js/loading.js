@@ -7,6 +7,7 @@ import { applyCrop } from './crop.js';
 const LOADING_ROOM = 'assets/intro/room.webp';
 const LOADING_FRAMES = [1, 2, 3].map((n) => `assets/intro/leaf-idle-0${n}.webp`);
 const LOADING_FPS = 4;
+const SHOW_DELAY_MS = 1000;   // 載入畫面停留超過這麼久，才出現葉子與文字（很快載完就不閃一下）
 const LOAD_TIMEOUT_MS = 20000; // 最多等這麼久；網路很慢時不讓使用者卡在載入畫面
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +15,7 @@ const pending = new Map(); // src → 載入中的 Promise
 const loaded = new Set();  // 已載入並解碼的 src
 const keep = [];           // 留住 Image 物件，解碼後的圖才不會被丟掉
 let frameTimer = null;
+let delayTimer = null;
 
 // 載入並解碼一張圖；失敗也算完成（不卡住），下次再呼叫會重試
 export function loadImage(src) {
@@ -65,6 +67,8 @@ export function showLoading() {
   const box = $('loading');
   box.hidden = false;
   if (frameTimer) return;
+  box.classList.add('loading-wait'); // 先只有房間背景，葉子與文字隱藏
+  delayTimer = setTimeout(() => box.classList.remove('loading-wait'), SHOW_DELAY_MS);
   [LOADING_ROOM, ...LOADING_FRAMES].forEach(loadImage);
   let index = 0;
   setLeaf(LOADING_FRAMES[0]);
@@ -78,6 +82,7 @@ export function hideLoading() {
   $('loading').hidden = true;
   clearInterval(frameTimer);
   frameTimer = null;
+  clearTimeout(delayTimer);
 }
 
 $('loading-room').src = LOADING_ROOM;
