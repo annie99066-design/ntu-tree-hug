@@ -7,6 +7,34 @@ const WITHIN_MS = 2000;  // 在多久內
 const SHOW_MS = 4000;    // 畫面停留多久（同 style.css 的 --puck-ms）
 const SPARK_COUNT = 26;  // 光點數量
 const TOUCH_CLICK_MS = 800; // 觸控後多久內的 click 視為同一下（不重複計次）
+// 小精靈：預設用下面程式畫的 SVG；有手繪檔 assets/icons/fairy.png 時把這個改成 true（不逐一探測檔案，避免 Console 出現 404 紅字）
+const FAIRY_DRAWN = false;
+const FAIRY_PNG = 'assets/icons/fairy.png';
+
+// 程式畫的小精靈：兩對翅膀＋身體剪影＋發光光點（顏色用 currentColor 與 CSS 光暈，白天夜晚都看得到）
+const FAIRY_SVG = '<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">'
+  + '<g class="puck-wings" fill="currentColor" fill-opacity="0.55" stroke="currentColor" stroke-width="1.2">'
+  + '<ellipse cx="20" cy="22" rx="14" ry="8" transform="rotate(-30 20 22)"/>'
+  + '<ellipse cx="44" cy="22" rx="14" ry="8" transform="rotate(30 44 22)"/>'
+  + '<ellipse cx="22" cy="34" rx="10" ry="5.5" transform="rotate(25 22 34)"/>'
+  + '<ellipse cx="42" cy="34" rx="10" ry="5.5" transform="rotate(-25 42 34)"/></g>'
+  + '<ellipse cx="32" cy="34" rx="3.2" ry="9" fill="currentColor"/>'
+  + '<circle cx="32" cy="22" r="4" fill="currentColor"/>'
+  + '<circle class="puck-glow" cx="32" cy="46" r="4.5" fill="#fff3b0"/></svg>';
+
+function makeFairy() {
+  const wrap = document.createElement('div');
+  wrap.className = 'puck-fairy';
+  if (FAIRY_DRAWN) {
+    const img = document.createElement('img');
+    img.src = FAIRY_PNG;
+    img.alt = '';
+    wrap.append(img);
+  } else {
+    wrap.innerHTML = FAIRY_SVG;
+  }
+  return wrap;
+}
 
 const $ = (id) => document.getElementById(id);
 let taps = [];
@@ -25,7 +53,7 @@ function play() {
   const by = document.createElement('p');
   by.className = 'puck-by';
   by.textContent = PUCK_TEXT.by;
-  text.append(line, by);
+  text.append(makeFairy(), line, by);
   box.append(text);
   for (let i = 0; i < SPARK_COUNT; i++) {
     const s = document.createElement('span');

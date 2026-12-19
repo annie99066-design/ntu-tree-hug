@@ -1665,6 +1665,15 @@ html[data-daytile="filter"] .basemap-tint {
   opacity: 0;
   animation: puck-float var(--puck-ms, 4s) ease-in-out forwards;
 }
+/* 小精靈：跟著台詞一起飄（在 .puck-text 裡），自己再輕輕上下晃、翅膀搧動、光點閃 */
+.puck-fairy { display: flex; justify-content: center; margin: 0 0 6px; animation: puck-bob 1.6s ease-in-out infinite; }
+.puck-fairy svg { width: 56px; height: 56px; overflow: visible; filter: drop-shadow(0 0 6px #ffe27a) drop-shadow(0 0 12px #ffe27a); }
+.puck-fairy img { width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 0 8px #ffe27a); }
+.puck-wings { transform-origin: 32px 28px; animation: puck-flap 0.35s ease-in-out infinite alternate; }
+.puck-glow { animation: puck-twinkle 0.9s ease-in-out infinite alternate; }
+@keyframes puck-bob { 0%, 100% { transform: translate(-14px, 0); } 50% { transform: translate(14px, -8px); } }
+@keyframes puck-flap { from { transform: scaleX(1); } to { transform: scaleX(0.7); } }
+@keyframes puck-twinkle { from { opacity: 0.5; } to { opacity: 1; } }
 .puck-line { margin: 0; font-size: 30px; line-height: 1.25; }
 .puck-by { margin: 6px 0 0; font-size: 18px; opacity: 0.85; }
 @keyframes puck-float {
