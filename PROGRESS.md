@@ -78,6 +78,8 @@
   - S2：拿掉「紀錄放哪？」圖示；新增 data-page="trees" 一頁（content.js GUIDE_TEXT.mapTrees）；樹圖用 img 疊放，夜晚套 --night-img-filter
   - 圖示：返回（S5、S6、日記、關於、S2 返回）改 Arrow_Left_01 只留圖示（aria-label）；S8 送出 Seal；擁抱／調息「結束」Tick_01＋文字；分享 PaperPlane 原本就有
   - 沒有開瀏覽器測試（依 AGENTS.md）；請在手機看 S6 版面與圖卡，數值不對再用 ?layout 或 CARD_STYLE 調
+- 12/19：S6 補充（待手機測試）：.hug-middle 改 align-items: center（動畫在上下面板之間置中、contain 放到最大）；--hug-stage-reserve 改成「下方面板高度＋離邊緣＋safe area」＝撐到下方面板上緣（使用者選 B：結束鈕可蓋到樹根／小人的腳）；--hug-bg 改 var(--map-bg)（白天 #e8f0df、夜晚 #1f1a42，夜晚不再另設漸層）；紙紋本來就在最上層（.paper-texture z 9000），不用改
+  - 注意：--map-bg 是圖磚載入前的底色，和 S4 實際看到的圖磚＋疊色可能略有差；若擁抱動畫 PNG 本身有不透明背景，邊界會看得出來
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
@@ -114,7 +116,7 @@
      - 開啟網頁進地圖時（main.js）補送佇列；送出逾時但伺服器其實已寫入時，補送可能重複算一次（SPEC 不做防灌票，先接受）
      - S8 佔用 S5／S6／S7 那一筆瀏覽紀錄（state.screen='end'），送出後才退回地圖；breath.js 的 closeBreath 不再自己退
      - tag 存的時候不含 #，顯示時加（content.js 的 tagLabel）
-- 待做（F11 分享圖卡，12/19）：圖卡上的樹形要疊貓咪圖，闊葉（粗）疊 assets/trees/tree-broadleaf-thick-cat.png、闊葉（細）疊 tree-broadleaf-thin-cat.png（1080×1440，和樹形同座標，直接疊）；其他樹形尚無貓咪圖，不疊。S5 資訊畫面不疊，詳見 SPEC 樹形一節
+- 待做（F11 分享圖卡，12/19）：圖卡上的樹形要疊貓咪圖，闊葉（粗）疊 assets/trees/tree-broadleaf-thick-cat.png、闊葉（細）疊 tree-broadleaf-thin-cat.png（1080×1440，和樹形同座標，直接疊）；棕櫚疊 tree-palm-cat.png；榕樹類、針葉尚無貓咪圖，不疊。S5 資訊畫面不疊，詳見 SPEC 樹形一節
 - 提醒：F1–F10 完成後、跑測試情境之前，提醒使用者做「統一美編」（見 12/19–12/21 待辦；含地圖底圖顏色用 ?layout 在 iPhone 上調）
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」
