@@ -500,7 +500,7 @@ function fillTexts() {
   $('btn-tap').textContent = MAP_TEXT.btnTap;
   $('btn-landmark').textContent = MAP_TEXT.btnLandmark;
   $('landmark-close-btn').textContent = MAP_TEXT.landmarkClose;
-  $('solitude-label').textContent = MAP_TEXT.solitude;
+  $('btn-solitude').setAttribute('aria-label', MAP_TEXT.solitude);
   $('btn-next').textContent = MAP_TEXT.btnNext;
   $('tile-error-text').textContent = MAP_TEXT.tileError;
   $('tile-reload-btn').textContent = MAP_TEXT.tileReload;
@@ -533,7 +533,7 @@ function setupControls(landmarks) {
     list.appendChild(li);
   });
 
-  $('solitude-toggle').addEventListener('change', onSolitudeChange);
+  $('btn-solitude').addEventListener('click', onSolitudeClick);
   $('btn-next').addEventListener('click', onNextClick);
 }
 
@@ -611,7 +611,7 @@ function setUserLocation(latlng) {
 
 // 位置設定好之後：自動推薦一棵
 function onLocationReady(latlng) {
-  const options = { solitude: $('solitude-toggle').checked, armSpan: currentArmSpan() };
+  const options = { solitude: isSolitude(), armSpan: currentArmSpan() };
   const result = recommendTree(trees, latlng, options);
   if (isDev) logRanking(options);
   if (result) highlightRecommended(result.tree, result.distanceM);
@@ -622,7 +622,13 @@ export function refreshRecommendation() {
   if (userLatLng) onLocationReady(userLatLng);
 }
 
-function onSolitudeChange() {
+// 獨處模式按鈕：開關狀態記在 aria-pressed（開＝填色亮起、關＝淡色，樣式在 style.css 的 .solitude-btn）
+function isSolitude() {
+  return $('btn-solitude').getAttribute('aria-pressed') === 'true';
+}
+
+function onSolitudeClick() {
+  $('btn-solitude').setAttribute('aria-pressed', String(!isSolitude()));
   refreshRecommendation();
 }
 

@@ -453,11 +453,18 @@ button.active { background: var(--btn-active-bg); }
 }
 .landmark-panel li button { width: 100%; }
 
-.solitude-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
+/* 獨處模式：只有圖示；關＝淡色，開＝底色填滿亮起（aria-pressed） */
+.solitude-btn {
+  background: transparent;
+  color: var(--btn-text);
+  opacity: 0.5;
+  transition: background-color 0.2s, color 0.2s, opacity 0.2s;
+}
+.solitude-btn[aria-pressed="true"] {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  opacity: 1;
+  --paper-line-color: var(--btn-primary-text);
 }
 
 .data-source {

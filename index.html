@@ -133,10 +133,8 @@
         <button type="button" id="btn-landmark" data-icon="Flag"></button>
       </div>
       <div class="recommend-row">
-        <label class="solitude-toggle">
-          <input type="checkbox" id="solitude-toggle">
-          <span id="solitude-label" data-icon="Skill_01"></span>
-        </label>
+        <!-- 獨處模式：只有圖示，開＝填色亮起、關＝淡色（aria-pressed，map.js 切換） -->
+        <button type="button" id="btn-solitude" class="solitude-btn" data-icon="Skill_01" aria-pressed="false"></button>
         <button type="button" id="btn-next" data-icon="Arrow_Right_01"></button>
       </div>
       <p class="data-source" id="data-source"></p>
