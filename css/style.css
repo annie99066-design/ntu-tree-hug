@@ -1038,7 +1038,20 @@ html[data-daytile="filter"] .basemap-tint {
   margin: 22px 0 10px;
   font-size: 15px;
 }
-.breath-sound-toggle input { width: 20px; height: 20px; }
+/* 勾選框：不用系統預設的藍色，改成線條方塊，勾選時填滿主色（白天深綠、夜晚金色） */
+.breath-sound-toggle input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--accent);
+  border-radius: 6px 8px 5px 7px; /* 微微不規則，像手繪 */
+  background: transparent;
+}
+.breath-sound-toggle input:checked { background: var(--accent); }
+.breath-sound-toggle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .breath-comfort-note { margin: 0; font-size: 14px; opacity: 0.85; }
 
 /* 呼吸引導 */
