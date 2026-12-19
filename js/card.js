@@ -19,7 +19,7 @@ export const CARD_STYLE = {
     width: 44,             // 框寬（9 切片的邊）
   },
   paper: { tile: 360, opacity: 0.3 }, // 紙紋（multiply）：圖磚邊長（圖卡像素）、不透明度
-  tree: { top: 84, minH: 380, maxH: 660, gapBelow: 20 }, // 樹形圖區：上緣、最小／最大高度、離文字的距離
+  tree: { top: 84, minH: 380, maxH: 1100, gapBelow: 20 }, // 樹形圖區：上緣、最小／最大高度（最大值設很大＝文字以外的空間都給樹）、離文字的距離
   textBottom: 1215,        // 文字區下緣（網址在它下面）
   title:    { size: 54, weight: 'normal', color: '#2f4a2a', lineHeight: 64 },   // ☑ 今日成就：一個擁抱
   subtitle: { size: 30, weight: 'normal', color: '#4d6747', lineHeight: 40 }, // Achievement unlocked: one hug
@@ -206,6 +206,36 @@ async function treeLayers(entry) {
   return imgs.filter(Boolean);
 }
 
+// 樹與貓咪圖「看得見的部分」的範圍（原圖像素；各層聯集）：原圖四周有透明邊，裁掉後才能把樹放到最大
+function visibleBounds(layers) {
+  const base = layers[0];
+  const W = base.naturalWidth;
+  const H = base.naturalHeight;
+  try {
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    let minX = W, minY = H, maxX = -1, maxY = -1;
+    layers.forEach((img) => {
+      g.clearRect(0, 0, W, H);
+      g.drawImage(img, 0, 0, W, H);
+      const px = g.getImageData(0, 0, W, H).data;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          if (px[(y * W + x) * 4 + 3] <= 8) continue; // 幾乎全透明的當作空白
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    });
+    if (maxX >= 0) return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+  } catch { /* 讀不到像素（例如 file:// 開啟）就用整張圖 */ }
+  return { x: 0, y: 0, w: W, h: H };
+}
+
 /**
  * 把圖卡畫在 canvas 上
  * entry：{ date, treeId, name, zone, tags, note }；舊紀錄沒有 tags 就不畫 tag 區
@@ -252,12 +282,14 @@ export async function drawCard(canvas, entry, withNote) {
   const areaTop = S.tree.top;
   const areaH = Math.max(S.tree.minH, Math.min(S.tree.maxH, textTop - S.tree.gapBelow - areaTop));
   if (layers.length) {
-    const base = layers[0];
-    const scale = Math.min(areaH / base.naturalHeight, (S.width - S.frame.inset * 2 - S.frame.width * 2) / base.naturalWidth);
-    const w = base.naturalWidth * scale;
-    const h = base.naturalHeight * scale;
+    const box = visibleBounds(layers);
+    const maxW = S.width - S.frame.inset * 2 - S.frame.width * 2;
+    const scale = Math.min(areaH / box.h, maxW / box.w);
+    const w = box.w * scale;
+    const h = box.h * scale;
     const top = Math.max(areaTop, textTop - S.tree.gapBelow - h);
-    layers.forEach((img) => ctx.drawImage(img, cx - w / 2, top, w, h)); // 貓咪圖與樹形同座標，直接疊
+    // 只畫看得見的範圍；貓咪圖與樹形同座標，用同一個裁切範圍直接疊
+    layers.forEach((img) => ctx.drawImage(img, box.x, box.y, box.w, box.h, cx - w / 2, top, w, h));
   }
 
   // 下半：由上往下排
