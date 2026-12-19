@@ -59,6 +59,15 @@
 - 12/19：邊框與按鈕位置定案：使用者 ?layout 選定的 FRAME_DEFAULTS 已寫回 js/frames.js（地圖下方三顆 014、換一棵 013、擁抱只調位置大小、日記／聲音／調息／分享 009、送出與面板 013）；白天底圖與夜晚數值和 style.css 現值相同，不用改（待手機測試）
   - 修正：GPS 那排在較窄手機「選地標」出畫 → 拿掉三顆的 dx／dy，.locate-row 改 justify-content: center
   - 巡檢提出、使用者決定都不處理：JP 字型缺部分繁體字會混用系統字型（TC 版 8.4 MB 可換）；有框按鈕在框圖載入前是透明的；擁抱鈕位移 -132／-112 在不同尺寸手機可能跑位；白天兩種深綠（#2f4a2a／#34502c）、兩種米色（#f4f0de／#f4f1e0）
+- 12/19：第二輪修改 指令 1 地圖（S4）完成（待手機測試；6 次 commit，依據 private/第二輪修改計畫.md）
+  - 雲朵：js/clouds.js 重寫（數值在檔案最上面 CLOUD、CLOUDS）。花椰菜形、一張 SVG 共用漸層（上白下 #cfd0dc，接縫已除）、內部模糊淡陰影；4 朵寬 160–380 px，定位點＝zones.json 三區外框的比例位置（CLOUDS[].at）；雲身在 #clouds（1.25 倍視差），影子在 Leaflet 圖層 cloudShadow（z 240，pane 本身 multiply .35，1.0 倍貼地、往下約 75 px）；雲與影子一起隨縮放 0.7–1.4 倍、縮放 17→19 透明度 1→.5；夜晚兩者都隱藏
+  - 標題：--map-logo-size 28px；和選單按鈕共用 --menu-btn-top／--menu-btn-h（48px）垂直置中；提示列移到兩者下方
+  - 推薦樹：改 DOM 圖示（map.js placeRecommend，一個 L.marker 含樹圖、點擊範圍 .recommend-hit＝tree-icons.js 的 HIT_BOX、距離文字）；canvas 上推薦中的樹 look.icon='none'（不畫、不接點擊）；大小照 ICON_SIZES.recommend；夜晚微光改成 CSS 直接加在這張圖上（拿掉 glowMarker、distanceMarker）
+  - 獨處模式：#btn-solitude（aria-pressed，開＝--btn-primary 填色、關＝透明淡色）；狀態不儲存
+  - 下方按鈕：GPS／點地圖（Pointer）／選地標＝圖示＋下方 11px 字，FRAME_DEFAULTS 三顆改 bh 54、fs 11；換一棵、獨處模式、右上選單只留圖示（aria-label）；--menu-btn-w 改 48px
+  - Puck：標題 touch-action: manipulation，puck.js 在 touchend 計次並 preventDefault（擋雙擊放大），電腦照舊 click
+  - 注意：換一棵 bh 31 有 013 框，圖示 20px 可能貼到框線；若太擠用 ?layout 把 next 高度調到約 40
+  - 下一步：第二輪修改計畫「指令 2」
 
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
@@ -95,6 +104,7 @@
      - 開啟網頁進地圖時（main.js）補送佇列；送出逾時但伺服器其實已寫入時，補送可能重複算一次（SPEC 不做防灌票，先接受）
      - S8 佔用 S5／S6／S7 那一筆瀏覽紀錄（state.screen='end'），送出後才退回地圖；breath.js 的 closeBreath 不再自己退
      - tag 存的時候不含 #，顯示時加（content.js 的 tagLabel）
+- 待做（F11 分享圖卡，12/19）：圖卡上的樹形要疊貓咪圖，闊葉（粗）疊 assets/trees/tree-broadleaf-thick-cat.png、闊葉（細）疊 tree-broadleaf-thin-cat.png（1080×1440，和樹形同座標，直接疊）；其他樹形尚無貓咪圖，不疊。S5 資訊畫面不疊，詳見 SPEC 樹形一節
 - 提醒：F1–F10 完成後、跑測試情境之前，提醒使用者做「統一美編」（見 12/19–12/21 待辦；含地圖底圖顏色用 ?layout 在 iPhone 上調）
 - 待決定：
   - 對不上 species.json 的 3 筆（citrus sp.、胭脂樹、台灣欒樹）目前排除；台灣欒樹可能可對應「臺灣欒樹」
