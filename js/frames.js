@@ -7,7 +7,21 @@
 /* ===== 設定（要調整只改這一區） ===== */
 // frame：'default'＝原樣（按鈕為紙片框、面板為無框）、'009'、'013'、'014'；w＝框寬 px；dx、dy＝位移 px；bw、bh＝按鈕寬、高 px（0＝自動）；fs＝字級 px（0＝自動）
 // 只寫有改的欄位即可，例如 hug: { frame: '009', w: 14, dx: -6 }
-export const FRAME_DEFAULTS = {};
+// 12/19 使用者在 ?layout 選定
+export const FRAME_DEFAULTS = {
+  gps:       { frame: '014', bw: 108, bh: 45, fs: 14 }, // 這排改用 .locate-row 置中，不用位移
+  tap:       { frame: '014', bw: 110, bh: 45, fs: 14 },
+  landmark:  { frame: '014', bw: 110, bh: 45, fs: 14 },
+  next:      { frame: '013', dx: -2, bw: 65, bh: 31, fs: 11 },
+  hug:       { dx: -132, dy: -112, bw: 122, bh: 53, fs: 19 },
+  diary:     { frame: '009', bh: 66, fs: 21 },
+  sounds:    { frame: '009', w: 12, dx: -8 },
+  breathYes: { frame: '009', dx: 2, dy: 3 },
+  breathOk:  { frame: '009' },
+  submit:    { frame: '013', bh: 64, fs: 19 },
+  share:     { frame: '009', bh: 60 },
+  panel:     { frame: '013', w: 21 },
+};
 
 const DIR = 'assets/vendor/kenney-fantasy-ui-borders/PNG/Double/'; // Double＝96×96；9 切片寬約三分之一（32）
 const FRAME_IDS = ['009', '013', '014'];

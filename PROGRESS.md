@@ -55,6 +55,11 @@
   - 白天底圖：預設改成「輕微濾鏡＋疊色」（--day-tint-*，混合模式 soft-light，可選 color／multiply／overlay）；?layout 可切回舊濾鏡（html[data-daytile="filter"]）；調好後貼回 style.css :root
   - 換底圖（CARTO light_nolabels）不需要另外申請：同一把 key、同一組網域限制即可（夜晚的 dark_nolabels 已經這樣在用）
 
+- 12/19：中文字型改用馬路口圓體 JP（CDN，font-display: swap）
+- 12/19：邊框與按鈕位置定案：使用者 ?layout 選定的 FRAME_DEFAULTS 已寫回 js/frames.js（地圖下方三顆 014、換一棵 013、擁抱只調位置大小、日記／聲音／調息／分享 009、送出與面板 013）；白天底圖與夜晚數值和 style.css 現值相同，不用改（待手機測試）
+  - 修正：GPS 那排在較窄手機「選地標」出畫 → 拿掉三顆的 dx／dy，.locate-row 改 justify-content: center
+  - 巡檢提出、使用者決定都不處理：JP 字型缺部分繁體字會混用系統字型（TC 版 8.4 MB 可換）；有框按鈕在框圖載入前是透明的；擁抱鈕位移 -132／-112 在不同尺寸手機可能跑位；白天兩種深綠（#2f4a2a／#34502c）、兩種米色（#f4f0de／#f4f1e0）
+
 ## 交接（下一個對話從這裡開始）
 - 開工先讀：AGENTS.md、DATA.md、SPEC.md 第 4、5 節、本檔
 - 已完成：

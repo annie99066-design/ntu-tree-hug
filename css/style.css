@@ -401,6 +401,7 @@ html, body {
   display: flex;
   gap: 8px;
 }
+.locate-row { justify-content: center; } /* 按鈕設了固定寬度時置中 */
 .locate-row button { flex: 1; }
 .recommend-row { align-items: center; justify-content: space-between; }
 
