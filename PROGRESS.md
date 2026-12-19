@@ -281,7 +281,7 @@
   - 可能改法：手機（觸控或窄螢幕）時 #app 改為填滿寬高、不鎖比例；電腦維持手機比例置中（AGENTS.md 規定）
 - [ ] 測試情境全部跑一次、修正
 - [ ] 部署到 GitHub Pages、產生 QR Code
-  - 12/16 Pages 已啟用（main、root）：https://annie99066-design.github.io/ntu-tree-hug/ ；使用者手機確認順利；QR Code 尚未產生
+  - 12/16 Pages 已啟用（main、root）：https://freehugtreehug.github.io/ ；使用者手機確認順利；QR Code 尚未產生
 - [ ] 錄 Demo 影片（3 分鐘內）、上傳 YouTube
 - [ ] 製作 PDF 簡報（附 prompt 與生成結果截圖）
 

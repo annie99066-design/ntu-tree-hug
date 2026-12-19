@@ -2,7 +2,7 @@
 // CARTO key 已在 CARTO 後台設定網址限制，放在前端是公開的，只能在限定網址使用
 
 const CARTO_KEYS = {
-  production: 'cb1_5qki_1_2df2f84c1aa402c407448334', // 只限 annie99066-design.github.io
+  production: 'cb1_5qki_1_2df2f84c1aa402c407448334', // 只限 freehugtreehug.github.io
   local: 'cb1_5qki_2_29a49d8444948b11c6b14b33',      // 只限 localhost、127.0.0.1
 };
 

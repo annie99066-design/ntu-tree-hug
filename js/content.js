@@ -193,7 +193,7 @@ export const END_TEXT = {
 };
 
 // 分享圖卡（F11）；網址寫死 GitHub Pages，避免分享出去的是 localhost
-export const SITE_URL = 'https://annie99066-design.github.io/ntu-tree-hug/';
+export const SITE_URL = 'https://freehugtreehug.github.io/';
 export const SHARE_TEXT = {
   withNote: '放上我的短語',
   share: '分享',
