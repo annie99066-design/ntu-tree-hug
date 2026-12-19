@@ -68,7 +68,7 @@
     </div>
     <div id="guide-dots" class="guide-dots"></div>
     <p id="guide-tap" class="guide-tap"></p>
-    <button type="button" id="guide-back" class="guide-back" hidden></button>
+    <button type="button" id="guide-back" class="guide-back" data-icon="Arrow_Left_01" hidden></button>
   </section>
 
   <!-- 「紀錄放哪？」面板（蓋在 S2 上面；關閉或返回手勢回原頁） -->
@@ -151,7 +151,7 @@
   <section id="s5" class="screen tree-screen" hidden>
     <div class="tree-stage">
       <img id="tree-image" src="data:," alt="">
-      <button type="button" id="btn-back" class="btn-back"></button>
+      <button type="button" id="btn-back" class="btn-back" data-icon="Arrow_Left_01"></button>
       <button type="button" id="btn-hug" class="btn-hug" data-icon="Hand"></button>
     </div>
     <div id="tree-info" class="tree-info">
@@ -169,7 +169,7 @@
   <!-- S6 擁抱（蓋在 S5 上面）；圖層由下到上：樹、小人 -->
   <section id="s6" class="screen hug-screen" hidden>
     <header class="hug-top">
-      <button type="button" id="btn-hug-back" class="hug-back"></button>
+      <button type="button" id="btn-hug-back" class="hug-back" data-icon="Arrow_Left_01"></button>
       <h2 id="hug-title"></h2>
     </header>
     <div class="hug-middle">
@@ -182,7 +182,7 @@
     </div>
     <div class="hug-bottom">
       <!-- 結束按鈕放在捲動區外面，才不會被裁掉 -->
-      <button type="button" id="btn-hug-end" class="btn-hug-end"></button>
+      <button type="button" id="btn-hug-end" class="btn-hug-end" data-icon="Tick_01"></button>
       <div class="hug-bottom-scroll">
         <dl id="hug-facts" class="tree-facts"></dl>
         <p class="data-source" id="hug-data-source"></p>
@@ -198,7 +198,7 @@
   <!-- S7 調息（蓋在 S6 上面）；引導與變暗期間只有「結束」按鈕與返回手勢有反應 -->
   <section id="s7" class="screen breath-screen" hidden>
     <div id="breath-dim" class="breath-dim"></div>
-    <button type="button" id="btn-breath-end" class="breath-end"></button>
+    <button type="button" id="btn-breath-end" class="breath-end" data-icon="Tick_01"></button>
     <button type="button" id="btn-breath-ambient" class="breath-ambient"></button>
     <div id="breath-select" class="breath-select">
       <p id="breath-sound-note" class="breath-sound-note"></p>
@@ -236,7 +236,7 @@
       <div id="end-tags" class="end-tags"></div>
       <label class="end-label" for="end-note" id="end-note-label"></label>
       <input type="text" id="end-note" class="end-note" maxlength="30" autocomplete="off">
-      <button type="button" id="btn-end-submit" class="end-submit"></button>
+      <button type="button" id="btn-end-submit" class="end-submit" data-icon="Seal"></button>
     </div>
     <!-- 送出後：圖卡預覽與分享（F11） -->
     <div id="end-preview" class="end-content" hidden></div>
@@ -278,7 +278,7 @@
 
   <section id="s9" class="screen menu-screen menu-page" hidden>
     <header class="menu-header">
-      <button type="button" id="diary-back" class="menu-back"></button>
+      <button type="button" id="diary-back" class="menu-back" data-icon="Arrow_Left_01"></button>
       <h2 id="diary-title"></h2>
     </header>
     <p id="diary-note" class="menu-note"></p>
@@ -288,7 +288,7 @@
 
   <section id="about" class="screen menu-screen menu-page" hidden>
     <header class="menu-header">
-      <button type="button" id="about-back" class="menu-back"></button>
+      <button type="button" id="about-back" class="menu-back" data-icon="Arrow_Left_01"></button>
       <h2 id="about-title"></h2>
     </header>
     <div id="about-lines" class="about-lines"></div>

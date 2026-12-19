@@ -178,10 +178,10 @@ $('menu-sound-label').textContent = MENU_TEXT.soundLabel;
 $('menu-sound').textContent = MENU_TEXT.chime;
 $('menu-ambient').textContent = MENU_TEXT.wind;
 $('menu-forest').textContent = MENU_TEXT.forest;
-$('diary-back').textContent = MENU_TEXT.back;
+$('diary-back').setAttribute('aria-label', MENU_TEXT.back); // 只有圖示（Arrow_Left_01）
 $('diary-title').textContent = MENU_TEXT.diaryTitle;
 $('diary-note').textContent = MENU_TEXT.diaryNote;
-$('about-back').textContent = MENU_TEXT.back;
+$('about-back').setAttribute('aria-label', MENU_TEXT.back);
 $('about-title').textContent = MENU_TEXT.aboutTitle;
 // 關於：紀錄放哪（同 S2 面板）＋資料來源
 const recordsTitle = document.createElement('h3');

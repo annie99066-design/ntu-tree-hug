@@ -330,7 +330,6 @@ function finishHug(tree) {
   openEnd(tree);
 }
 
-$('btn-hug-back').textContent = HUG_TEXT.back;
 $('btn-hug-back').setAttribute('aria-label', HUG_TEXT.backLabel);
 $('hug-data-source').textContent = DATA_SOURCE;
 // 返回鍵＝返回手勢：擁抱中取消、詢問中視同「下次吧」（由 popstate 處理）
@@ -352,7 +351,7 @@ if (new URLSearchParams(location.search).has('layout')) {
     .catch((err) => console.error('版面調整視窗載入失敗', err));
 }
 
-$('btn-back').textContent = TREE_TEXT.back;
+$('btn-back').setAttribute('aria-label', TREE_TEXT.back); // 只有圖示（Arrow_Left_01）
 $('btn-hug').textContent = TREE_TEXT.hug;
 $('btn-hug').addEventListener('click', () => startHug(currentTree));
 $('btn-back').addEventListener('click', () => {

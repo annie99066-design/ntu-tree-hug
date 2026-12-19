@@ -219,7 +219,7 @@ $('guide-p4-quote').textContent = GUIDE_TEXT.page4Quote;
 $('guide-p4-source').textContent = GUIDE_TEXT.page4Source;
 $('guide-p4').textContent = breakAfterPunct(GUIDE_TEXT.page4);
 $('guide-tap').textContent = GUIDE_TEXT.tapHint;
-$('guide-back').textContent = GUIDE_TEXT.back;
+$('guide-back').setAttribute('aria-label', GUIDE_TEXT.back); // 只有圖示（Arrow_Left_01）
 $('guide-skip').textContent = GUIDE_TEXT.skip;
 pages.forEach((page) => { page.style.transition = `opacity ${PAGE_FADE_MS}ms ease`; });
 

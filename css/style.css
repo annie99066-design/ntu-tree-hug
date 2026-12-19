@@ -1841,3 +1841,8 @@ html .recommend-row > #btn-next { padding: 0 12px !important; } /* 換一棵 bh 
 [data-theme="night"] { --frame-fill: #2a2358; --frame-line: #e3c46e; }
 /* ?layout 拖曳按鈕時：不要捲動畫面 */
 html.drag-on button { touch-action: none; }
+
+/* ===== 第二輪：返回只留圖示（Arrow_Left_01，文字在 aria-label）；結束＝Tick_01＋文字；送出＝Seal＋文字 ===== */
+.btn-back, .hug-back, .menu-back, .guide-back { display: inline-flex; align-items: center; justify-content: center; }
+.btn-back::before, .hug-back::before, .menu-back::before, .guide-back::before { margin: 0; width: 24px; height: 24px; }
+.guide-back { padding: 10px 28px; }

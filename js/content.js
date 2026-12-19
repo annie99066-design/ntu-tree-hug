@@ -98,7 +98,7 @@ export const MAP_TEXT = {
 /* ===== S5 互動畫面（F6） ===== */
 
 export const TREE_TEXT = {
-  back: '← 返回地圖',
+  back: '返回地圖', // 只當 aria-label（畫面上是 Arrow_Left_01 圖示）
   hug: '擁抱',
   labels: {
     height: '樹高',
