@@ -53,6 +53,7 @@ export const CARD_STYLE = {
 const S = CARD_STYLE;
 const FRAME_DIR = 'assets/vendor/kenney-fantasy-ui-borders/PNG/Double/';
 const PAPER_SRC = 'assets/texture/paper.jpg';
+const TICK_SRC = 'assets/vendor/comigo-icons/SVG_Black/Tick_02.svg'; // 打勾（和 S8 標題同一個）
 
 function setFont(ctx, spec) {
   ctx.font = `${spec.weight} ${spec.size}px ${S.fontFamily}`;
@@ -236,6 +237,42 @@ function visibleBounds(layers) {
   return { x: 0, y: 0, w: W, h: H };
 }
 
+// 標題「☐ 今日成就：一個擁抱」：框＋打勾，畫法與比例和 S8 標題一樣（style.css 的 .end-check／.end-tick，以字級 em 計）
+function drawTitle(ctx, y, tickImg) {
+  const spec = S.title;
+  const em = spec.size;
+  const gap = em * 0.35;
+  const text = END_TEXT.title.replace(/^☑\s*/, '');
+  setFont(ctx, spec);
+  const textW = ctx.measureText(text).width;
+  const x0 = S.width / 2 - (em + gap + textW) / 2; // 框＋間距＋文字整組置中
+  const cy = y + spec.lineHeight / 2;
+  const boxTop = cy - em / 2;
+  const border = Math.max(2, em * (2 / 24)); // S8 標題 24px 配 2px 線
+  ctx.strokeStyle = spec.color;
+  ctx.lineWidth = border;
+  roundedRect(ctx, x0 + border / 2, boxTop + border / 2, em - border, em - border, em * (4 / 24));
+  ctx.stroke();
+  if (tickImg) {
+    // 勾勾（遮罩上色）：位置與大小同 .end-tick，會往框的左上方多出一點
+    const tw = Math.round(em * 1.4);
+    const th = Math.round(em * 1.33);
+    const tint = document.createElement('canvas');
+    tint.width = tw;
+    tint.height = th;
+    const g = tint.getContext('2d');
+    g.drawImage(tickImg, 0, 0, tw, th);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = spec.color;
+    g.fillRect(0, 0, tw, th);
+    ctx.drawImage(tint, x0 - em * 0.05, boxTop - em * 0.45);
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = spec.color;
+  ctx.fillText(text, x0 + em + gap, cy);
+  ctx.textAlign = 'center';
+}
+
 /**
  * 把圖卡畫在 canvas 上
  * entry：{ date, treeId, name, zone, tags, note }；舊紀錄沒有 tags 就不畫 tag 區
@@ -243,6 +280,7 @@ function visibleBounds(layers) {
  */
 export async function drawCard(canvas, entry, withNote) {
   const layers = await treeLayers(entry);
+  const tickImg = await loadImg(TICK_SRC);
   canvas.width = S.width;
   canvas.height = S.height;
   const ctx = canvas.getContext('2d');
@@ -300,7 +338,8 @@ export async function drawCard(canvas, entry, withNote) {
     ctx.fillText(str, cx, y + lineHeight / 2);
     y += lineHeight;
   };
-  line(S.title, END_TEXT.title, S.title.lineHeight);
+  drawTitle(ctx, y, tickImg);
+  y += S.title.lineHeight;
   line(S.subtitle, END_TEXT.subtitle, S.subtitle.lineHeight);
   y += S.treeName.gapAbove;
   line(nameSpec, name, S.treeName.lineHeight);
