@@ -179,6 +179,8 @@ html, body {
   --menu-btn-top: 12px;
   --menu-btn-right: 12px;
   --menu-btn-w: 56px;
+  --menu-btn-h: 48px; /* 左上角標題也用這個高度，兩者垂直置中對齊 */
+  --map-logo-size: 28px;
   --menu-bg: var(--bg);
   --menu-text: var(--text);
   --menu-item-bg: var(--surface);
@@ -313,14 +315,17 @@ html, body {
 /* 左上角小標題：像 logo，不擋推薦卡片與按鈕（提示列往下讓出） */
 .map-logo {
   position: absolute;
-  top: calc(8px + env(safe-area-inset-top));
+  top: calc(var(--menu-btn-top) + env(safe-area-inset-top)); /* 和右上角選單按鈕同一條水平線、同高度 */
   left: 14px;
+  height: var(--menu-btn-h);
+  display: flex;
+  align-items: center;
   z-index: 1000;
   margin: 0;
   font-family: "Gochi Hand", cursive;
   font-weight: normal;
-  font-size: 18px;
-  line-height: 1.2;
+  font-size: var(--map-logo-size);
+  line-height: 1;
   color: var(--accent);
   text-shadow: 0 0 4px var(--landmark-halo), 0 0 4px var(--landmark-halo);
   user-select: none;
@@ -331,7 +336,7 @@ html, body {
 /* 上方提示列 */
 .map-hint {
   position: absolute;
-  top: calc(42px + env(safe-area-inset-top));
+  top: calc(var(--menu-btn-top) + var(--menu-btn-h) + 8px + env(safe-area-inset-top)); /* 標題與選單按鈕下方 */
   left: 12px;
   right: calc(var(--menu-btn-right) + var(--menu-btn-w) + 8px); /* 讓出右上角選單按鈕 */
   z-index: 1000;
@@ -1265,6 +1270,7 @@ html[data-daytile="filter"] .basemap-tint {
   top: calc(var(--menu-btn-top) + env(safe-area-inset-top));
   right: var(--menu-btn-right);
   width: var(--menu-btn-w);
+  height: var(--menu-btn-h);
   z-index: 1000;
   padding: 9px 0;
   background: var(--card-bg);
