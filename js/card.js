@@ -9,7 +9,7 @@ import { peopleNeeded, imageFor, catImageFor } from './tree-shape.js';
 export const CARD_STYLE = {
   width: 1080,
   height: 1350,
-  fontFamily: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif',
+  fontFamily: '"MarukoGothicCJKjp", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif',
   bg: '#f4f1e0',           // 白天米色底（同 style.css 的 --frame-fill）
   frame: {
     id: '013',             // Kenney 框編號（assets/vendor/kenney-fantasy-ui-borders/PNG/Double/）
@@ -21,9 +21,9 @@ export const CARD_STYLE = {
   paper: { tile: 360, opacity: 0.3 }, // 紙紋（multiply）：圖磚邊長（圖卡像素）、不透明度
   tree: { top: 84, minH: 380, maxH: 660, gapBelow: 20 }, // 樹形圖區：上緣、最小／最大高度、離文字的距離
   textBottom: 1215,        // 文字區下緣（網址在它下面）
-  title:    { size: 54, weight: 'bold', color: '#2f4a2a', lineHeight: 64 },   // ☑ 今日成就：一個擁抱
+  title:    { size: 54, weight: 'normal', color: '#2f4a2a', lineHeight: 64 },   // ☑ 今日成就：一個擁抱
   subtitle: { size: 30, weight: 'normal', color: '#4d6747', lineHeight: 40 }, // Achievement unlocked: one hug
-  treeName: { size: 96, weight: 'bold', color: '#2f4a2a', maxWidth: 860, lineHeight: 112, gapAbove: 14 },
+  treeName: { size: 96, weight: 'normal', color: '#2f4a2a', maxWidth: 860, lineHeight: 112, gapAbove: 14 },
   zone:     { size: 40, weight: 'normal', color: '#2f4a2a', lineHeight: 52 },
   date:     { size: 34, weight: 'normal', color: '#4d6747', lineHeight: 44 },
   tags: {
@@ -370,7 +370,7 @@ export function createSharePanel({ closeLabel, onClose }) {
     btnShare.disabled = true;
     btnShare.textContent = SHARE_TEXT.preparing;
     // 先等字型，再畫圖；之後按分享時就不用再等
-    try { await document.fonts.ready; } catch { /* 不支援就直接畫 */ }
+    try { await document.fonts.load('40px "MarukoGothicCJKjp"'); await document.fonts.ready; } catch { /* 不支援就直接畫 */ }
     if (mine !== token) return;
     // 畫在暫時的 canvas 上，畫完才換到畫面上，避免預覽閃一下空白
     const work = document.createElement('canvas');
