@@ -6,6 +6,7 @@ const TAPS = 5;          // 連點幾下
 const WITHIN_MS = 2000;  // 在多久內
 const SHOW_MS = 4000;    // 畫面停留多久（同 style.css 的 --puck-ms）
 const SPARK_COUNT = 26;  // 光點數量
+const TOUCH_CLICK_MS = 800; // 觸控後多久內的 click 視為同一下（不重複計次）
 
 const $ = (id) => document.getElementById(id);
 let taps = [];
@@ -40,7 +41,20 @@ function play() {
 }
 
 $('map-logo').textContent = PUCK_TEXT.logo;
+// 手機：在 touchend 計次並 preventDefault，擋掉瀏覽器的雙擊放大（也不會再補一次 click）
+// 電腦：照舊用 click；觸控後 TOUCH_CLICK_MS 內的 click 不重複計次
+let lastTouch = 0;
+$('map-logo').addEventListener('touchend', (e) => {
+  e.preventDefault();
+  lastTouch = Date.now();
+  countTap();
+}, { passive: false });
 $('map-logo').addEventListener('click', () => {
+  if (Date.now() - lastTouch < TOUCH_CLICK_MS) return;
+  countTap();
+});
+
+function countTap() {
   const now = Date.now();
   taps = taps.filter((t) => now - t <= WITHIN_MS);
   taps.push(now);
@@ -48,4 +62,4 @@ $('map-logo').addEventListener('click', () => {
     taps = [];
     play();
   }
-});
+}

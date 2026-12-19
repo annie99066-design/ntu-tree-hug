@@ -345,6 +345,7 @@ html, body {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; /* 連點 5 下（Puck 彩蛋）時不觸發雙擊放大；js/puck.js 也在 touchend 擋掉 */
 }
 
 /* 上方提示列 */
