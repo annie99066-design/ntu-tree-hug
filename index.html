@@ -45,7 +45,7 @@
   <!-- S2 第一次進入的說明（F2，筆記本風格）；第 2–4 頁由 guide.js 填入 -->
   <section id="s2" class="screen notebook guide-screen" hidden>
     <!-- 左上「紀錄放哪？」；右上 skip（只在第二次以後） -->
-    <button type="button" id="guide-records-btn" class="guide-records-btn" data-icon="Note"></button>
+    <button type="button" id="guide-records-btn" class="guide-records-btn"></button>
     <button type="button" id="guide-skip" class="guide-skip" data-icon="Arrow_Right_02" hidden></button>
     <div class="guide-page" data-page="2">
       <p id="guide-p2" class="guide-big guide-lines"></p>
@@ -55,6 +55,11 @@
       <h2 id="guide-p3-title" class="guide-en guide-title-en"></h2>
       <div id="guide-poses" class="guide-poses"></div>
       <p id="guide-p3-foot" class="guide-foot guide-lines"></p>
+    </div>
+    <!-- 地圖上的樹（Puck 頁前面）：6 列由 guide.js 依 GUIDE_TEXT.mapTrees 填入 -->
+    <div class="guide-page" data-page="trees">
+      <h2 id="guide-trees-title" class="guide-en guide-title-en"></h2>
+      <ul id="guide-trees" class="guide-trees"></ul>
     </div>
     <div class="guide-page" data-page="4">
       <p id="guide-p4-quote" class="guide-en guide-quote"></p>

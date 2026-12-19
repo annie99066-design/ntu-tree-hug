@@ -33,6 +33,16 @@ export const GUIDE_TEXT = {
     { icon: 'Eye_Open', src: 'assets/guide/pose-look.png', hand: false, label: '站在樹旁欣賞' },
   ],
   page3Foot: '輕輕的，不搖、不爬就好。',
+  // 「地圖上的樹」頁（Puck 頁前面）：icons＝疊在一起的樹圖（assets/trees/ 檔名，不含 .png）；一般樹加上鬍子／愛心疊圖
+  mapTreesTitle: '地圖上的樹',
+  mapTrees: [
+    { icons: ['tree-recommend'], text: '貓耳朵的樹，是為你挑的' },
+    { icons: ['tree-normal'], text: '一般的樹，可以抱' },
+    { icons: ['tree-low'], text: '有點小麻煩的樹（尖刺、蟲蟻），點開看提醒' },
+    { icons: ['tree-high'], text: '灰色的樹不能抱' },
+    { icons: ['tree-normal', 'tree-protected'], text: '長鬍子的老樹，輕輕碰就好' },
+    { icons: ['tree-normal', 'tree-footprint'], text: '有愛心的樹，是你抱過的' },
+  ],
   page4Quote: 'Lord, what fools these mortals be!',
   page4Source: '——Puck《仲夏夜之夢》',
   page4: '今天，就當個傻傻的凡人吧。',

@@ -245,6 +245,24 @@ GUIDE_TEXT.poses.forEach(({ icon, src, hand, label }) => {
   $('guide-poses').append(fig);
 });
 
+// 地圖上的樹：每列＝樹圖（可疊鬍子／愛心）＋一句話
+$('guide-trees-title').textContent = GUIDE_TEXT.mapTreesTitle;
+GUIDE_TEXT.mapTrees.forEach(({ icons, text }) => {
+  const li = document.createElement('li');
+  const pic = document.createElement('span');
+  pic.className = 'guide-tree-pic';
+  icons.forEach((name) => {
+    const img = document.createElement('img');
+    img.src = `assets/trees/${name}.png`;
+    img.alt = '';
+    pic.append(img);
+  });
+  const label = document.createElement('span');
+  label.textContent = text;
+  li.append(pic, label);
+  $('guide-trees').append(li);
+});
+
 $('records-title').textContent = RECORDS_TEXT.title;
 $('records-close').textContent = RECORDS_TEXT.close;
 RECORDS_TEXT.lines.forEach((line) => {
