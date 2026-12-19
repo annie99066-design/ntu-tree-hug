@@ -468,6 +468,10 @@ button.active { background: var(--btn-active-bg); }
   --paper-line-color: var(--btn-primary-text);
 }
 
+/* 獨處按鈕下方的說明文字（在按鈕外面，不被框包住） */
+.solitude-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.solitude-label { font-size: 11px; line-height: 1; color: var(--text-2); pointer-events: none; }
+
 .data-source {
   margin: 0;
   font-size: 11px;

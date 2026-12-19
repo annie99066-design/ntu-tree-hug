@@ -139,7 +139,11 @@
       </div>
       <div class="recommend-row">
         <!-- 獨處模式：只有圖示，開＝填色亮起、關＝淡色（aria-pressed，map.js 切換） -->
-        <button type="button" id="btn-solitude" class="solitude-btn" data-icon="Skill_01" aria-pressed="false"></button>
+        <div class="solitude-wrap">
+          <button type="button" id="btn-solitude" class="solitude-btn" data-icon="Skill_01" aria-pressed="false"></button>
+          <!-- 說明文字：不是按鈕的一部分，不被框包住 -->
+          <span class="solitude-label" aria-hidden="true">solo</span>
+        </div>
         <button type="button" id="btn-next" data-icon="Arrow_Right_01"></button>
       </div>
       <p class="data-source" id="data-source"></p>
