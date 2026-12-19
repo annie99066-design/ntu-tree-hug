@@ -25,8 +25,10 @@ export function imageFor(tree, people) {
   return `${IMAGE_DIR}tree-${shape}${size}${IMAGE_EXT}`;
 }
 
-// 分享圖卡疊的貓咪圖（和樹形同座標）；目前只有闊葉有，其他樹形回傳 null
+// 分享圖卡疊的貓咪圖（和樹形同座標）：闊葉分粗細、棕櫚與針葉各一張共用、榕樹類尚無（null）
 export function catImageFor(tree, people) {
-  if (shapeOf(tree.name_zh) !== 'broadleaf') return null;
+  const shape = shapeOf(tree.name_zh);
+  if (shape === 'palm' || shape === 'conifer') return `${IMAGE_DIR}tree-${shape}-cat${IMAGE_EXT}`;
+  if (shape !== 'broadleaf') return null;
   return imageFor(tree, people).replace(IMAGE_EXT, `-cat${IMAGE_EXT}`);
 }
