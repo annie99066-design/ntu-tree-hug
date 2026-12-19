@@ -152,7 +152,7 @@ export async function initMap() {
   map.on('click', onMapClick);
   map.on('zoomend', placeDistance);
   setupNight();
-  initClouds(map, $('clouds')); // 白天雲朵（夜晚由 CSS 隱藏）
+  initClouds(map, $('clouds'), zoneData.zones); // 白天雲朵與影子（夜晚由 CSS 隱藏）
   startGps();
 }
 

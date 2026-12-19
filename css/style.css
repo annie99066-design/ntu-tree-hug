@@ -527,7 +527,7 @@ html[data-daytile="filter"] .basemap-tint {
   to { opacity: 1; transform: translate(var(--dx, 4px), var(--dy, -6px)); }
 }
 
-/* 白天雲朵：clouds.js 依視差擺位置（translate3d），只在白天顯示，不擋點擊 */
+/* 白天雲朵：clouds.js 擺位置（雲身在 #clouds、影子在地圖的 cloudShadow 圖層），只在白天顯示，不擋點擊 */
 .clouds {
   position: absolute;
   inset: 0;
@@ -535,16 +535,20 @@ html[data-daytile="filter"] .basemap-tint {
   overflow: hidden;
   pointer-events: none;
 }
-[data-theme="night"] .clouds { display: none; }
-.cloud { position: absolute; left: 0; top: 0; will-change: transform; }
+.cloud-shadow-pane { mix-blend-mode: multiply; pointer-events: none; }
+[data-theme="night"] .clouds,
+[data-theme="night"] .cloud-shadow-pane { display: none; }
+.cloud { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+.clouds.zooming .cloud,
+.cloud-shadow-pane.zooming .cloud {
+  transition: transform var(--cloud-zoom-ms, 250ms) cubic-bezier(0, 0, 0.25, 1), opacity var(--cloud-zoom-ms, 250ms);
+}
 .cloud-sway {
   position: absolute;
-  left: 0;
-  top: 0;
+  inset: 0;
   animation: cloud-sway ease-in-out infinite alternate;
 }
-.cloud-sway svg { display: block; }
-.cloud-top { position: absolute; left: 0; top: 0; }
+.cloud-sway svg { display: block; overflow: visible; }
 @keyframes cloud-sway {
   from { transform: translate(calc(var(--sx) * -1), calc(var(--sy) * -1)); }
   to { transform: translate(var(--sx), var(--sy)); }
