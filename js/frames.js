@@ -13,7 +13,7 @@ export const FRAME_DEFAULTS = {
   tap:       { frame: '014', bw: 110, bh: 54, fs: 11 },
   landmark:  { frame: '014', bw: 110, bh: 54, fs: 11 }, // 12/19 第二輪：圖示＋下方小字，加高、字改小
   next:      { frame: '013', dx: -2, bw: 65, bh: 31, fs: 11 },
-  hug:       { dx: -132, dy: -112, bw: 122, bh: 53, fs: 19 },
+  hug:       { bw: 122, bh: 53, fs: 19 }, // 12/19 第二輪：位置改由 CSS 置中偏下，dx／dy 清成 0
   diary:     { frame: '009', bh: 66, fs: 21 },
   sounds:    { frame: '009', w: 12, dx: -8 },
   breathYes: { frame: '009', dx: 2, dy: 3 },
@@ -43,7 +43,7 @@ export const GROUPS = {
   breathOk:  { label: '調息完成「好」（S7）', sel: '#btn-breath-ok', kind: 'button', w: 16, minH: 56 },
   submit:    { label: '送出（S8）', sel: '#btn-end-submit', kind: 'button', w: 16, minH: 56 },
   share:     { label: '分享', sel: '.share-btn-main', kind: 'button', w: 16, minH: 56 },
-  panel:     { label: '面板（選單、地標清單、提示）', sel: '.menu-panel, .landmark-panel, .tile-error, .night-tip', kind: 'panel', w: 16, minH: 0 },
+  panel:     { label: '面板（選單、地標清單、提示）', sel: '.menu-panel, .landmark-panel, .tile-error, .night-tip, .tree-info', kind: 'panel', w: 16, minH: 0 },
 };
 
 const images = {}; // id → { panel, border }

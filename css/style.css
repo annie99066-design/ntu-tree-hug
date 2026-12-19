@@ -641,8 +641,9 @@ html[data-daytile="filter"] .basemap-tint {
 }
 .btn-hug {
   position: absolute;
-  right: 16px;
-  bottom: 12px;
+  left: 50%;            /* 樹圖中央偏下（12/19 第二輪） */
+  bottom: 16%;
+  transform: translateX(-50%);
   padding: 14px 24px;
   font-size: 16px;
   border-radius: 999px;
@@ -656,7 +657,7 @@ html[data-daytile="filter"] .basemap-tint {
   overflow-y: auto;
   padding: 16px 18px calc(10px + env(safe-area-inset-bottom));
   border-radius: 18px 18px 0 0;
-  background: var(--surface);
+  background: var(--surface); /* 013 框由 frames.js 的 panel 群組套上 */
   line-height: 1.6;
 }
 .tree-info [hidden] { display: none; }
