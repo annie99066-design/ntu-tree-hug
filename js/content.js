@@ -11,8 +11,8 @@ export const INTRO_TEXT = {
   todoEn: "Today's to-do: one hug, be silly",
   hint: '點一下繼續 · tap to continue',
   // 第一次：葉子停留後先出第 1 句字幕（F1），點一下進 S2
-  caption: '一片葉子輕輕落在你頭上——或許，祂在等待一個抱抱？',
-  captionEn: 'A leaf landed on you. Perhaps someone is waiting for a hug?',
+  caption: '一片葉子輕輕落在你頭上——\n或許，祂在等待一個抱抱？',
+  captionEn: 'A leaf landed on you.\nPerhaps someone is waiting for a hug?',
 };
 
 // S2 第一次進入的說明（F2，待辦筆記本風格）；第 2–4 頁

@@ -1426,7 +1426,9 @@ html[data-daytile="filter"] .basemap-tint {
 .paper-btn:active { translate: 0 1px; rotate: -0.5deg; }
 
 /* ===== F1 第一次：第 1 句字幕（位置同待辦清單） ===== */
+#intro-caption-en { white-space: pre-line; }
 .intro-caption-zh {
+  white-space: pre-line;
   padding: 0 28px;
   font-size: 19px;
   line-height: 1.7;
